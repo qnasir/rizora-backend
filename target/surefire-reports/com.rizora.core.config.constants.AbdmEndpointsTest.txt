@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.rizora.core.config.constants.AbdmEndpointsTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.rizora.core.config.constants.AbdmEndpointsTest
