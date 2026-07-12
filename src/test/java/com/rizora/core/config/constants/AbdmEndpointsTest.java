@@ -7,7 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class AbdmEndpointsTest {
 
     @Test
-    void sessionTokenEndpointShouldUseAbdmApiPrefix() {
-        assertEquals("/api/hiecm/gateway/v3/sessions", AbdmEndpoints.SESSION_TOKEN);
+    void sessionTokenEndpointShouldUseGatewayPrefix() {
+        assertEquals("/api/hiecm/gateway/v3/sessions", AbdmEndpoints.Gateway.SESSION_TOKEN);
+    }
+
+    @Test
+    void publicCertificateEndpointShouldUseAbhaPrefix() {
+        assertEquals("/abha/api/v3/profile/public/certificate", AbdmEndpoints.Abha.PUBLIC_CERTIFICATE);
     }
 }
