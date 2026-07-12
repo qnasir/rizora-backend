@@ -44,6 +44,76 @@
       "key": "enrolmentNumber",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "abhaNumber",
+      "value": "91-1234-1234-1234",
+      "type": "string"
+    },
+    {
+      "key": "verificationTxnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "abhaPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "faceAuthPid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fingerPrintAuthPid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "irisAuthPid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mobile",
+      "value": "9876543210",
+      "type": "string"
+    },
+    {
+      "key": "mobileTxnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transactionToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aadhaarNumber",
+      "value": "999999999999",
+      "type": "string"
+    },
+    {
+      "key": "aadhaarVerifyTxnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profilePhoto",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "findSearchTxnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "findChallengeTxnId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -543,111 +613,6 @@
               ]
             },
             "description": "Claims the ABHA address the citizen chose \u2014 normally one from the ABHA Address Suggestion call.\n\nSet {{abhaAddress}} to the one they picked. txnId is carried over automatically.\n\nOptional \"preferred\": true/false, defaulting to true. ABDM spells that flag as 1/0; we encode it for you."
-          },
-          "response": []
-        },
-        {
-          "name": "Get Profile Details",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "",
-                  "pm.test('call succeeded', () => {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(body.success).to.be.true;",
-                  "});",
-                  "",
-                  "pm.test('the profile came back', () => {",
-                  "    pm.expect(body.data).to.not.be.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-ABDM-Session-Token",
-                "value": "{{sessionToken}}"
-              },
-              {
-                "key": "X-ABHA-Token",
-                "value": "{{abhaToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/abha/enrollment/aadhaar/profile",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "abha",
-                "enrollment",
-                "aadhaar",
-                "profile"
-              ]
-            },
-            "description": "Reads the citizen's ABHA profile.\n\nNEEDS BOTH TOKENS \u2014 it returns their health details, so ABDM wants to know whose profile, not just who is asking:\n- X-ABDM-Session-Token \u2014 yours, saved by Generate Token\n- X-ABHA-Token \u2014 the citizen's, saved by Create ABHA\n\nNo body, no parameters."
-          },
-          "response": []
-        },
-        {
-          "name": "Download ABHA card",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('the card came back as an image', () => {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/');",
-                  "});",
-                  "",
-                  "pm.test('and as a downloadable file', () => {",
-                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.include('abha-card');",
-                  "});",
-                  "",
-                  "// Not JSON \u2014 this is the one endpoint that returns bytes, so do not try to parse it.",
-                  "// Use 'Save Response > Save to a file' in Postman to keep the image."
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-ABDM-Session-Token",
-                "value": "{{sessionToken}}"
-              },
-              {
-                "key": "X-ABHA-Token",
-                "value": "{{abhaToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/abha/enrollment/aadhaar/abha-card",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "abha",
-                "enrollment",
-                "aadhaar",
-                "abha-card"
-              ]
-            },
-            "description": "Downloads the citizen's ABHA card as an image.\n\nTHE ONE ENDPOINT THAT DOES NOT RETURN THE JSON ENVELOPE. On success you get the image bytes (Content-Type: image/png); on failure you still get the usual {success, error} JSON. Branch on the content type.\n\nIn Postman, use 'Save Response > Save to a file' to keep the image.\n\nNeeds both tokens."
           },
           "response": []
         },
@@ -1156,6 +1121,1493 @@
             "description": "Enrols the citizen from an iris scan. A single call \u2014 no OTP, no txnId.\n\nSAME SPLIT AS THE OTHER BIOMETRICS:\n- aadhaarNumber \u2014 send PLAINTEXT, we encrypt it.\n- irisPid \u2014 send the PID block EXACTLY as your device produced it. Already encrypted and signed; we relay it untouched.\n\nABDM calls this field \"Pid\" (capital P) \u2014 a name that says nothing about the device and is easy to get wrong. You send irisPid; we do the renaming.\n\nWe fill in authMethods: [\"iris\"] and the consent block."
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "ABHA verification",
+      "description": "Proving a citizen owns an ABHA that already exists - not creating one. Separate ABDM APIs from enrolment, on separate paths, with near-identical bodies.",
+      "item": [
+        {
+          "name": "Verify Via ABHA Number - Using Aadhaar OTP",
+          "item": [
+            {
+              "name": "Send OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});",
+                      "",
+                      "pm.test('ABDM opened a transaction', () => {",
+                      "    pm.expect(body.data.txnId).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "// Held separately from the enrolment's txnId on purpose: a verification and an",
+                      "// enrolment can be open at the same time, and one clobbering the other's",
+                      "// transaction is a confusing failure two steps later.",
+                      "if (body.data && body.data.txnId) {",
+                      "    pm.collectionVariables.set('verificationTxnId', body.data.txnId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/aadhaar-otp/otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "aadhaar-otp",
+                    "otp"
+                  ]
+                },
+                "description": "Opens a verification by ABHA number. The OTP is sent by UIDAI to the mobile linked to the Aadhaar behind the ABHA - not necessarily the citizen's ABHA-registered mobile.\n\nSend abhaNumber in plaintext, with or without hyphens; Rizora encrypts it."
+              }
+            },
+            {
+              "name": "Verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});",
+                      "",
+                      "pm.test('ABDM returned the citizen ABHA token', () => {",
+                      "    pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "// This is the citizen's ABHA token, not a session token. The profile endpoints",
+                      "// want it in X-ABHA-Token, alongside the session token - not instead of it.",
+                      "if (body.data && body.data.token) {",
+                      "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"txnId\": \"{{verificationTxnId}}\",\n    \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/aadhaar-otp/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "aadhaar-otp",
+                    "verify"
+                  ]
+                },
+                "description": "Answers the OTP and completes the verification. Send the otp in plaintext; Rizora encrypts it.\n\nNo scope field: it must match the one the OTP was sent under, so the endpoint supplies it.\n\nThe response's `token` is the CITIZEN'S ABHA token - what X-ABHA-Token wants on profile calls. It is not a session token and does not replace one."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Via ABHA Number - Using ABHA OTP",
+          "item": [
+            {
+              "name": "Send OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});",
+                      "",
+                      "pm.test('ABDM opened a transaction', () => {",
+                      "    pm.expect(body.data.txnId).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "if (body.data && body.data.txnId) {",
+                      "    pm.collectionVariables.set('verificationTxnId', body.data.txnId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/mobile-otp/otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "mobile-otp",
+                    "otp"
+                  ]
+                },
+                "description": "Same body as the Aadhaar-OTP endpoint. The difference is where the OTP lands: ABDM sends this one to the mobile registered against the ABHA, not to the Aadhaar-linked mobile.\n\nOn the wire this is scope [abha-login, mobile-verify] with otpSystem 'abdm' - the same loginHint 'abha-number' as the Aadhaar flow."
+              }
+            },
+            {
+              "name": "Verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});",
+                      "",
+                      "pm.test('ABDM returned the citizen ABHA token', () => {",
+                      "    pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "// The citizen's ABHA token - X-ABHA-Token on profile calls, alongside the",
+                      "// session token rather than instead of it.",
+                      "if (body.data && body.data.token) {",
+                      "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"txnId\": \"{{verificationTxnId}}\",\n    \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/mobile-otp/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "mobile-otp",
+                    "verify"
+                  ]
+                },
+                "description": "Identical to the Aadhaar-OTP verify - same body, same response, same token. On the wire it carries scope [abha-login, mobile-verify]: the same scope its own OTP was sent under.\n\nThe response's `token` is the CITIZEN'S ABHA token, not a session token."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Via ABHA Number - Using Password",
+          "item": [
+            {
+              "name": "Login Search",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/password/search",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "password",
+                    "search"
+                  ]
+                },
+                "description": "Looks the ABHA up before asking for the password.\n\nThe ONLY ABHA-number call where the number is not encrypted - ABDM must read it to find the account. Which makes it the only one where a badly formatted number comes back as a bad number rather than as a citizen who doesn't exist.\n\nNo txnId is returned: nothing was sent to the citizen, so nothing was opened."
+              }
+            },
+            {
+              "name": "Verify Password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('call succeeded', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(body.success).to.be.true;",
+                      "});",
+                      "",
+                      "pm.test('ABDM returned the citizen ABHA token', () => {",
+                      "    pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "",
+                      "if (body.data && body.data.token) {",
+                      "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-ABDM-Session-Token",
+                    "value": "{{sessionToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\",\n    \"password\": \"{{abhaPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/password/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "abha",
+                    "verification",
+                    "abha-number",
+                    "password",
+                    "verify"
+                  ]
+                },
+                "description": "Verifies the password and completes the verification.\n\nSend both values in plaintext. Rizora encrypts the PASSWORD and passes the ABHA number through as-is - ABDM identifies the account from that number, so it cannot be encrypted.\n\nNo txnId anywhere in this flow. /verify works whether or not you ran /search first.\n\nThe response's `token` is the CITIZEN'S ABHA token, not a session token."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Via ABHA Number - Using Biometrics",
+          "item": [
+            {
+              "name": "Login via FACE",
+              "item": [
+                {
+                  "name": "REQUEST_LOGIN_FACE-AADHAAR",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "pm.test('ABDM opened a transaction', () => {",
+                          "    pm.expect(body.data.txnId).to.be.a('string').and.not.empty;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.txnId) {",
+                          "    pm.collectionVariables.set('verificationTxnId', body.data.txnId);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/face/request",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "face",
+                        "request"
+                      ]
+                    },
+                    "description": "Opens a face login and returns a txnId.\n\nNO OTP is sent to anyone. ABDM's endpoint behind this is their request/otp, but for a face login it only opens a transaction for the capture to quote.\n\nOn the wire: scope [abha-login, aadhaar-face-verify], loginHint 'abha-number', otpSystem 'aadhaar'."
+                  }
+                },
+                {
+                  "name": "VERIFY-FACE",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.token) {",
+                          "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"txnId\": \"{{verificationTxnId}}\",\n    \"faceAuthPid\": \"{{faceAuthPid}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/face/verify",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "face",
+                        "verify"
+                      ]
+                    },
+                    "description": "Sends the face capture and completes the verification.\n\nSend the PID block EXACTLY as your device produced it. It is already encrypted and signed by the device - Rizora relays it untouched. Encrypting it again destroys it and ABDM will not say so.\n\nWARNING: the ABHA ENROLMENT face endpoint takes this same capture under the name 'rdPidData'. This LOGIN endpoint calls it 'faceAuthPid'. Same bytes, different key.\n\nThe response's `token` is the CITIZEN'S ABHA token."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login via FingerPrint",
+              "item": [
+                {
+                  "name": "REQUEST_LOGIN_FingerPrint-AADHAAR",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "pm.test('ABDM opened a transaction', () => {",
+                          "    pm.expect(body.data.txnId).to.be.a('string').and.not.empty;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.txnId) {",
+                          "    pm.collectionVariables.set('verificationTxnId', body.data.txnId);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/fingerprint/request",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "fingerprint",
+                        "request"
+                      ]
+                    },
+                    "description": "Opens a fingerprint login and returns a txnId. No OTP is sent to anyone.\n\nOn the wire: scope [abha-login, aadhaar-bio-verify], loginHint 'abha-number', otpSystem 'aadhaar'."
+                  }
+                },
+                {
+                  "name": "VERIFY-FingerPrint",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.token) {",
+                          "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"txnId\": \"{{verificationTxnId}}\",\n    \"fingerPrintAuthPid\": \"{{fingerPrintAuthPid}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/fingerprint/verify",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "fingerprint",
+                        "verify"
+                      ]
+                    },
+                    "description": "Sends the fingerprint capture and completes the verification.\n\nSend the PID block EXACTLY as your device produced it. Rizora relays it untouched - it is already encrypted and signed by the device.\n\nOn the wire: authMethods ['bio'] (ABDM's word for a fingerprint), PID field 'fingerPrintAuthPid' - which happens to match the enrolment's. The FACE flow's does NOT: enrolment says 'rdPidData', login says 'faceAuthPid'.\n\nThe response's `token` is the CITIZEN'S ABHA token."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login via IRIS",
+              "item": [
+                {
+                  "name": "Request otp",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "pm.test('ABDM opened a transaction', () => {",
+                          "    pm.expect(body.data.txnId).to.be.a('string').and.not.empty;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.txnId) {",
+                          "    pm.collectionVariables.set('verificationTxnId', body.data.txnId);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/iris/request",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "iris",
+                        "request"
+                      ]
+                    },
+                    "description": "Opens an iris login and returns a txnId. No OTP is sent to anyone despite the name.\n\nOn the wire: scope [abha-login, aadhaar-iris-verify], loginHint 'abha-number', otpSystem 'aadhaar'.\n\nNOTE: ABDM's own collection has this URL as /api/v3/login/request/otp - missing the /profile segment. The cURL in their description has it, and so does every other login call. Rizora uses the /profile path."
+                  }
+                },
+                {
+                  "name": "Verify Otp",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const body = pm.response.json();",
+                          "",
+                          "pm.test('call succeeded', () => {",
+                          "    pm.response.to.have.status(200);",
+                          "    pm.expect(body.success).to.be.true;",
+                          "});",
+                          "",
+                          "if (body.data && body.data.token) {",
+                          "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-ABDM-Session-Token",
+                        "value": "{{sessionToken}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"txnId\": \"{{verificationTxnId}}\",\n    \"irisAuthPid\": \"{{irisAuthPid}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/v1/abha/verification/abha-number/iris/verify",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "abha",
+                        "verification",
+                        "abha-number",
+                        "iris",
+                        "verify"
+                      ]
+                    },
+                    "description": "Sends the iris capture and completes the verification.\n\nSend the PID block EXACTLY as your device produced it. Rizora relays it untouched.\n\nPID field is 'irisAuthPid' here. The ABHA ENROLMENT iris endpoint takes the same capture as \"Pid\" - capital P. Nothing in common but the bytes.\n\nNOTE: ABDM's own sample for this call sends authMethods ['iris'] wrapped around a block named 'face'. That is a copy-paste error in their docs - the working body says 'iris'. Rizora sends 'iris'; the broken form is not expressible in our code.\n\nThe response's `token` is the CITIZEN'S ABHA token."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Verify Via Mobile Number",
+      "description": "Three calls, not two. A mobile number can be registered against several ABHAs, so answering the OTP does not identify a citizen - a third call names which ABHA was meant.\n\nThe token from Verify OTP is a TRANSACTION token, not the citizen's ABHA token, despite arriving in a field called `token`.",
+      "item": [
+        {
+          "name": "Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('mobileTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"mobile\": \"{{mobile}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/mobile/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "mobile",
+                "otp"
+              ]
+            },
+            "description": "Sends an OTP from ABDM's own sender to the mobile number.\n\nOn the wire: scope [abha-login, mobile-verify], loginHint 'mobile', otpSystem 'abdm'. Note the scope is IDENTICAL to the abha-number mobile-OTP flow's - only the loginHint tells them apart."
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Deliberately NOT abhaToken. This is a transaction token: the OTP is answered,",
+                  "// but no ABHA has been chosen, so there is no citizen to have a token yet.",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('transactionToken', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{mobileTxnId}}\",\n    \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/mobile/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "mobile",
+                "verify"
+              ]
+            },
+            "description": "Answers the OTP and lists the ABHAs registered against the number.\n\n*** THE `token` IN THIS RESPONSE IS NOT THE CITIZEN'S ABHA TOKEN. ***\n\nIt looks exactly like one - same field name, same JWT. But a mobile number can belong to several ABHAs, so no citizen has been identified yet. This is a TRANSACTION token: it only proves the OTP was answered.\n\nSend it to /select-abha in the X-ABDM-Transaction-Token header. It is stashed as {{transactionToken}}, NOT as {{abhaToken}}, deliberately."
+          }
+        },
+        {
+          "name": "Verify User (select ABHA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// NOW it is the citizen's token - this call is what made it one.",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                  "}",
+                  "if (body.data && body.data.refreshToken) {",
+                  "    pm.collectionVariables.set('abhaRefreshToken', body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABDM-Transaction-Token",
+                "value": "{{transactionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{mobileTxnId}}\",\n    \"abhaNumber\": \"{{abhaNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/mobile/select-abha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "mobile",
+                "select-abha"
+              ]
+            },
+            "description": "Names which of the ABHAs on that number the citizen meant, and completes the verification.\n\nTakes the TRANSACTION token from /verify in the X-ABDM-Transaction-Token header (Rizora sends it to ABDM as T-token). This is the only Rizora endpoint that takes it.\n\nRequired even when the number has exactly one ABHA - ABDM has no shortcut, and the citizen's token does not exist until an account is named.\n\nTHIS response's `token` is the real citizen's ABHA token, plus a refreshToken."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify Via Aadhaar",
+      "description": "Two calls. An Aadhaar identifies exactly one ABHA, so no select step and no transaction token.\n\nOn the wire this is one field away from abha-number/aadhaar-otp: same scope, same otpSystem, only loginHint differs ('aadhaar' vs 'abha-number').",
+      "item": [
+        {
+          "name": "Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('aadhaarVerifyTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"aadhaarNumber\": \"{{aadhaarNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/aadhaar/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "aadhaar",
+                "otp"
+              ]
+            },
+            "description": "Sends a UIDAI OTP to the mobile UIDAI holds against this Aadhaar.\n\nOn the wire: scope [abha-login, aadhaar-verify], loginHint 'aadhaar', otpSystem 'aadhaar'.\n\nIDENTICAL to the abha-number/aadhaar-otp call except for loginHint. Same scope, same otpSystem, same endpoint. The hint alone decides whether the encrypted loginId is read as an Aadhaar or an ABHA number."
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Here it really is the citizen's token - an Aadhaar maps to one ABHA.",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{aadhaarVerifyTxnId}}\",\n    \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/aadhaar/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "aadhaar",
+                "verify"
+              ]
+            },
+            "description": "Answers the OTP and completes the verification.\n\nTwo calls, not three: an Aadhaar identifies exactly ONE ABHA, so there is nothing to choose between and no transaction token anywhere in this flow.\n\nThe `token` here IS the citizen's ABHA token - unlike the mobile flow's verify step, where the same field is a transaction token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Find ABHA",
+      "description": "Finding a citizen's ABHA when nobody knows the number. Search a mobile, pick one of the results BY INDEX, then have the citizen prove it.\n\nThree ABDM conventions break here: loginHint is 'index' (a position, not an identifier); the request-OTP call carries a txnId; and the two halves use DIFFERENT scopes (search-abha is sent on the challenge and dropped on the verify).",
+      "item": [
+        {
+          "name": "Search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Each entry has its own txnId. This stashes the FIRST result's - change the index",
+                  "// if you mean a different account.",
+                  "const results = body.data;",
+                  "if (Array.isArray(results) && results.length && results[0].txnId) {",
+                  "    pm.collectionVariables.set('findSearchTxnId', results[0].txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"mobile\": \"{{mobile}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/find/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "find",
+                "search"
+              ]
+            },
+            "description": "Finds the ABHAs registered against a mobile number.\n\nAnswers with a LIST - one number can belong to several ABHAs. Each entry carries its own txnId; keep the one from the entry you mean to use.\n\nOn the wire: scope ['search-abha'] alone. Nothing is being proved yet, so nothing narrows it."
+          }
+        },
+        {
+          "name": "Send OTP (open the challenge)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('findChallengeTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{findSearchTxnId}}\",\n    \"index\": \"0\",\n    \"authMethod\": \"MOBILE_OTP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/find/challenge",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "find",
+                "challenge"
+              ]
+            },
+            "description": "Opens the challenge on the ABHA you chose, BY ITS POSITION in the search results.\n\n`index` is a POSITION, not an identifier - where that ABHA sat in the list, counting from 0. ABDM sends it as the loginId under loginHint 'index'. Rizora RSA-encrypts it (ceremony, not secrecy - there is nothing secret about 0), because ABDM rejects it in plaintext.\n\nThis request-OTP call CARRIES a txnId, unlike every other one - the search already opened the transaction.\n\nauthMethod: MOBILE_OTP | AADHAAR_OTP | FINGERPRINT | FACE | IRIS.\n\nThe response has a NEW txnId. Use that one to verify, not the search's."
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{findChallengeTxnId}}\",\n    \"authMethod\": \"MOBILE_OTP\",\n    \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/find/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "find",
+                "verify"
+              ]
+            },
+            "description": "Answers the challenge and completes the find.\n\nSend `otp` for MOBILE_OTP/AADHAAR_OTP, or `pid` for FINGERPRINT/FACE/IRIS. Sending the wrong one for the method gets a 400 naming the field.\n\nFor a biometric instead:\n{ \"txnId\": \"{{findChallengeTxnId}}\", \"authMethod\": \"FACE\", \"pid\": \"<PidData>...</PidData>\" }\n\nRizora picks the right ABDM key for the PID (fingerPrintAuthPid / faceAuthPid / irisAuthPid).\n\n*** THE SCOPE HERE IS NOT THE SCOPE THE CHALLENGE USED. ***\nchallenge: [abha-login, search-abha, mobile-verify]\nverify:    [abha-login,             mobile-verify]   <- search-abha DROPPED\nThat is ABDM's design (all six of their samples do it), and it is unique to this flow. Rizora handles it - but hand-roll this call with search-abha on the verify and it fails as a REJECTED OTP.\n\nThe response's `token` is the CITIZEN'S ABHA token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile Management",
+      "description": "Four calls on an ABHA that already exists. EVERY endpoint needs BOTH tokens - the citizen must have enrolled or verified first.\n\nTwo of these moved out of the enrolment folder: Get Profile and Download ABHA card. The old enrolment paths now return 404.",
+      "item": [
+        {
+          "name": "Get Profile Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "profile"
+              ]
+            },
+            "description": "Reads the citizen's ABHA profile. Needs BOTH tokens.\n\nMOVED: was /api/v1/abha/enrollment/aadhaar/profile. The old path now returns 404."
+          }
+        },
+        {
+          "name": "QR Code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/profile/qr-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "profile",
+                "qr-code"
+              ]
+            },
+            "description": "Downloads the citizen's ABHA QR code.\n\nAnswers with BYTES, not the JSON envelope - under whatever content type ABDM sent. We have not assumed it is an image: if ABDM answers with JSON, that JSON reaches you verbatim."
+          }
+        },
+        {
+          "name": "Photo Change",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"profilePhoto\": \"{{profilePhoto}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/profile/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "profile",
+                "photo"
+              ]
+            },
+            "description": "Changes the photo on the citizen's ABHA.\n\nNOTE THE VERB: PATCH, not POST - on the same path the GET reads from. ABDM enforces it.\n\nTHE PHOTO IS NOT ENCRYPTED, AND CANNOT BE. ABDM's own sample calls this field '{{encrypted profile photo}}', which is misleading: RSA-OAEP with their 4096-bit key carries at most 470 BYTES of plaintext, and any real photo is orders of magnitude bigger. There is no chunking in their spec. Send Base64 - exactly as the driving-licence enrolment already sends its photos. Rizora relays it untouched."
+          }
+        },
+        {
+          "name": "Download ABHA card",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/profile/abha-card",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "profile",
+                "abha-card"
+              ]
+            },
+            "description": "Downloads the citizen's ABHA card as an image.\n\nAnswers with the image bytes, not the JSON envelope. Failures ARE still JSON - branch on content type.\n\nMOVED: was /api/v1/abha/enrollment/aadhaar/abha-card. The old path now returns 404."
+          }
         }
       ]
     },

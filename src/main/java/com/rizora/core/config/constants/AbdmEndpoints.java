@@ -51,10 +51,55 @@ public final class AbdmEndpoints {
 
         public static final String ENROLLMENT_ABHA_ADDRESS = V3 + "/enrollment/enrol/abha-address";
 
+        /**
+         * Opens a verification. Note this is <em>not</em> {@link #ENROLLMENT_REQUEST_OTP}: enrolment
+         * and verification each have their own request-OTP path, and the bodies look near enough
+         * identical that sending one to the other's path is an easy and confusing mistake.
+         */
+        public static final String PROFILE_LOGIN_REQUEST_OTP = V3 + "/profile/login/request/otp";
+
+        /**
+         * Looks an ABHA up by its number, before the citizen has proved anything. Opens the password
+         * flow, which has no OTP and therefore no transaction to open — this call stands in for that.
+         */
+        public static final String PROFILE_LOGIN_SEARCH = V3 + "/profile/login/search";
+
+        /**
+         * Closes a verification, and answers with the citizen's ABHA token. Distinct from
+         * {@link #ENROLLMENT_AUTH_BY_ABDM}, which closes an <em>enrolment</em> — the bodies are similar
+         * but not identical, so the paths are worth keeping visibly apart.
+         */
+        public static final String PROFILE_LOGIN_VERIFY = V3 + "/profile/login/verify";
+
+        /**
+         * Names <em>which</em> ABHA a login was for, and only then answers with the citizen's token.
+         * <p>
+         * Needed because some things a citizen can be identified by are not unique: one mobile number
+         * may be registered against several ABHAs. In those flows {@link #PROFILE_LOGIN_VERIFY} returns
+         * a transaction token rather than a citizen's token, and this call turns the one into the other.
+         */
+        public static final String PROFILE_LOGIN_VERIFY_USER = V3 + "/profile/login/verify/user";
+
+        /**
+         * The citizen's profile. One path, two verbs: a GET reads it, a PATCH edits it. ABDM enforces
+         * the distinction, so the two are not interchangeable however alike they look here.
+         */
         public static final String PROFILE_ACCOUNT = V3 + "/profile/account";
 
         /** Answers with an image, not JSON. */
         public static final String PROFILE_ABHA_CARD = V3 + "/profile/account/abha-card";
+
+        /** Like the card, this answers with an image rather than JSON. Note ABDM's camelCase path. */
+        public static final String PROFILE_QR_CODE = V3 + "/profile/account/qrCode";
+
+        /**
+         * Finds the ABHAs registered against a mobile number. Answers with a <em>list</em> — a number may
+         * have several — and it is the caller's job to say which one they meant, by index.
+         * <p>
+         * Not to be confused with {@link #PROFILE_LOGIN_SEARCH}, which looks up one known ABHA number.
+         * This searches for unknown ones.
+         */
+        public static final String PROFILE_ABHA_SEARCH = V3 + "/profile/account/abha/search";
 
         public static final String PROFILE_EMAIL_VERIFICATION_LINK =
                 V3 + "/profile/account/request/emailVerificationLink";

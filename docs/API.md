@@ -287,6 +287,558 @@ name, which is ABDM's to choose and ours to get right:
 
 ---
 
+## ABHA verification
+
+**Enrolment creates an ABHA. Verification proves the citizen owns one that already exists.** They are
+separate ABDM APIs on separate paths, and their request bodies look almost identical — so be sure
+which one you are calling.
+
+The section is organised the way ABDM's own is: first by **what identifies the citizen** (their ABHA
+number, mobile, or Aadhaar), then by **how they prove it** (an Aadhaar OTP, a mobile OTP, a password,
+a biometric).
+
+### `POST /api/v1/abha/verification/abha-number/aadhaar-otp/otp`
+
+Opens a verification by ABHA number, with an OTP sent by **UIDAI**.
+
+> **Where the OTP lands.** It goes to the mobile linked to the **Aadhaar behind the ABHA** — not
+> necessarily the number the citizen uses with their ABHA, and not necessarily one you hold on file.
+> If you want the OTP to go to their ABHA-registered mobile instead, that is a different endpoint.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `abhaNumber` | yes | The citizen's 14-digit ABHA number, **plaintext** — we encrypt it. Hyphens optional: `91-1234-1234-1234` and `91123412341234` are both accepted and behave identically. |
+
+**Response** — ABDM's, passed through. It carries a `txnId`.
+
+```json
+{
+  "success": true,
+  "data": { "txnId": "6f1a...-...", "message": "OTP sent to Aadhaar registered mobile ******1234" }
+}
+```
+
+> **Keep the `txnId`.** The verify step quotes it back, and Rizora stores nothing. Lose it and the
+> verification starts over.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/aadhaar-otp/verify`
+
+Answers the OTP and completes the verification.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "otp": "123456"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | The one returned when the OTP was sent. |
+| `otp` | yes | The 6-digit code, **plaintext** — we encrypt it. |
+
+There is no `scope` field. It has to match the one the OTP was sent under, there is exactly one right
+answer, and getting it wrong does not fail as a scope error — the OTP simply refuses to verify. So the
+endpoint supplies it.
+
+**Response** — ABDM's, passed through.
+
+```json
+{
+  "success": true,
+  "data": { "token": "eyJhbGciOi...", "expiresIn": 1800, "refreshToken": "eyJhbGciOi...", "..." : "..." }
+}
+```
+
+> **That `token` is the point of the whole flow.** It is the **citizen's ABHA token** — what a profile
+> call wants in `X-ABHA-Token`. It is **not** a session token and does not replace yours; the two travel
+> together on the endpoints that need both. Rizora stores nothing, so it is yours to hold from here.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/mobile-otp/otp`
+
+Opens a verification by ABHA number, with an OTP sent by **ABDM**.
+
+**The request body is identical to the Aadhaar-OTP endpoint's.** The difference is *where the OTP
+lands*:
+
+| Endpoint | Who sends the OTP | Which mobile it reaches |
+| -------- | ----------------- | ----------------------- |
+| `/aadhaar-otp/otp` | UIDAI | The mobile linked to the **Aadhaar** behind the ABHA — which the citizen may no longer have. |
+| `/mobile-otp/otp` | ABDM | The mobile registered against the **ABHA** itself. |
+
+Often the same number. Sometimes not — which is why both exist. Pick by which number you expect the
+citizen to be holding.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+**Response** — ABDM's, passed through. It carries a `txnId`, same as above.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/mobile-otp/verify`
+
+Answers the OTP and completes the verification.
+
+Identical to the Aadhaar-OTP verify — same request body, same response, same `token`. That is the
+point: the citizen proved themselves with a different phone, and nothing after that needs to care.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "otp": "123456"
+}
+```
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**; see the note on the
+Aadhaar-OTP verify above.
+
+---
+
+### The two ABHA-number OTP methods, side by side
+
+Same endpoint pair at ABDM, same bodies from you. Everything that differs:
+
+| | `/aadhaar-otp` | `/mobile-otp` |
+| --- | --- | --- |
+| `scope` | `["abha-login", "aadhaar-verify"]` | `["abha-login", "mobile-verify"]` |
+| `loginHint` | `abha-number` | `abha-number` — **the same** |
+| `otpSystem` | `aadhaar` (UIDAI sends it) | `abdm` (ABDM sends it) |
+| OTP reaches | The Aadhaar-linked mobile | The ABHA-registered mobile |
+
+> The login hint does **not** imply the OTP system. They are two independent fields, and this pair is
+> why. If you are choosing between the endpoints, choose on the last row — which phone the citizen is
+> actually holding.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/password/search`
+
+Looks the ABHA up by number, before asking for the password — so you can confirm the number exists and
+show the citizen whose account they are about to log into.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+> **This is the only ABHA-number call where the number is *not* encrypted** — ABDM has to read it to
+> find the account. Which also makes it the only one where a badly formatted number is reported as a bad
+> number, rather than as a citizen who does not exist. If you are unsure whether a number is right, this
+> is the endpoint to try it on.
+
+**Response** — ABDM's, passed through. **No `txnId`**: nothing was sent to the citizen, so nothing was
+opened. See below.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/password/verify`
+
+Verifies the password and completes the verification.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234",
+  "password": "the citizen's ABHA password"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `abhaNumber` | yes | Plaintext, hyphens optional. Reaches ABDM **unencrypted** — they identify the account from it. |
+| `password` | yes | Plaintext to us. **We encrypt it** before it leaves. Never send ciphertext. |
+
+**There is no `txnId` in this flow at all.** No OTP is sent, so nothing is opened, carried, or quoted
+back. The two calls are independent — `/verify` works whether or not you called `/search` first. If you
+are wiring this after the OTP flows, that is the assumption to drop.
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**, same as the OTP
+verifies.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/face/request`
+
+Opens a face login and returns a transaction.
+
+**No OTP is sent to anyone.** ABDM's endpoint behind this is their `request/otp`, but for a face login
+all it does is hand back a `txnId` for the capture to quote. Nothing reaches the citizen's phone.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+**Response** — ABDM's, passed through. Carries the `txnId`. Keep it; we store nothing.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/face/verify`
+
+Sends the face capture and completes the verification.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "faceAuthPid": "<PidData>...</PidData>"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | From `/face/request`. |
+| `faceAuthPid` | yes | The PID block from your face device, **exactly as it produced it**. |
+
+> **Send the PID untouched.** It is already encrypted and signed by the device under UIDAI's rules and
+> we relay it verbatim. Encrypting it again destroys it, and ABDM's rejection will not tell you that is
+> what happened. Nothing on this call is encrypted by us.
+
+> ⚠️ **The field name differs from enrolment.** The ABHA *enrolment* face endpoint takes the identical
+> capture as **`rdPidData`**; this login endpoint calls it **`faceAuthPid`**. Same device, same bytes,
+> different key — the value is interchangeable, the name is not.
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/fingerprint/request`
+
+Opens a fingerprint login and returns a transaction. Identical to `/face/request` in every respect
+except the scope it runs under — no OTP is sent to anyone.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/fingerprint/verify`
+
+Sends the fingerprint capture and completes the verification.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "fingerPrintAuthPid": "<PidData>...</PidData>"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | From `/fingerprint/request`. |
+| `fingerPrintAuthPid` | yes | The PID block from your fingerprint device, **exactly as it produced it**. |
+
+> **Send the PID untouched.** Already encrypted and signed by the device; we relay it verbatim.
+> Nothing on this call is encrypted by us.
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**.
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/iris/request`
+
+Opens an iris login and returns a transaction. Identical to the other two biometrics' `/request` except
+the scope — no OTP is sent to anyone.
+
+```json
+{
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+---
+
+### `POST /api/v1/abha/verification/abha-number/iris/verify`
+
+Sends the iris capture and completes the verification.
+
+**Request**
+
+```
+X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "irisAuthPid": "<PidData>...</PidData>"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | From `/iris/request`. |
+| `irisAuthPid` | yes | The PID block from your iris device, **exactly as it produced it**. |
+
+> **Send the PID untouched.** Already encrypted and signed by the device; we relay it verbatim.
+> Nothing on this call is encrypted by us.
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**.
+
+---
+
+### The PID field names, all of them
+
+Six flows take a device's PID block and **no two of them follow the same rule.** There is nothing to
+derive here — this is just what ABDM decided, and it is the single easiest thing to get wrong:
+
+| Flow | Endpoint | PID field |
+| ---- | -------- | --------- |
+| Enrolment, fingerprint | `/abha/enrollment/biometrics/fingerprint` | `fingerPrintAuthPid` |
+| Enrolment, face | `/abha/enrollment/biometrics/face` | `rdPidData` |
+| Enrolment, iris | `/abha/enrollment/biometrics/iris` | `irisPid` (ABDM: `"Pid"`) |
+| **Verification, fingerprint** | `/abha/verification/abha-number/fingerprint/verify` | `fingerPrintAuthPid` |
+| **Verification, face** | `/abha/verification/abha-number/face/verify` | **`faceAuthPid`** |
+| **Verification, iris** | `/abha/verification/abha-number/iris/verify` | **`irisAuthPid`** |
+
+The **fingerprint** is the only one whose name survives the trip from enrolment to verification. The
+**face** changes (`rdPidData` → `faceAuthPid`) and the **iris** changes completely (`"Pid"` →
+`irisAuthPid`). The bytes from the device are interchangeable; the key you put them under is not.
+
+---
+
+### The six ABHA-number methods, side by side
+
+| | `/aadhaar-otp` | `/mobile-otp` | `/password` | `/face` | `/fingerprint` | `/iris` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opens with | `/otp` | `/otp` | `/search` | `/request` | `/request` | `/request` |
+| Transaction (`txnId`) | yes | yes | **none** | yes | yes | yes |
+| ABHA number sent | encrypted | encrypted | **plaintext** | encrypted | encrypted | encrypted |
+| Also encrypted | the OTP | the OTP | the password | **nothing** | **nothing** | **nothing** |
+| Proof comes from | the citizen's phone | the citizen's phone | the citizen | the device | the device | the device |
+| ABDM `authMethods` | `otp` | `otp` | `password` | `face` | **`bio`** | `iris` |
+| `scope` on verify | `…aadhaar-verify` | `…mobile-verify` | `…password-verify` | `…aadhaar-face-verify` | `…aadhaar-bio-verify` | `…aadhaar-iris-verify` |
+
+All six end at the same ABDM endpoint and all six answer with the citizen's ABHA token. Every `scope`
+above is prefixed with `abha-login`.
+
+---
+
+## Verification by Mobile Number
+
+**Three calls, not two — and the third is not optional.**
+
+Everything above verifies by ABHA number, which identifies exactly one account. **A mobile number does
+not.** One number can be registered against several ABHAs, so answering the OTP proves the citizen holds
+the phone without saying *which account they meant*. That is why this flow has an extra step.
+
+> ### ⚠️ The `token` from `/mobile/verify` is **not** the citizen's ABHA token
+>
+> It looks exactly like one — same field name, same JWT shape — and in every ABHA-number flow above,
+> that field **is** the real thing. Here it is a **transaction token**: the OTP is answered, but no ABHA
+> has been chosen, so there is no citizen yet to have a token.
+>
+> Send it back on `/select-abha` in the **`X-ABDM-Transaction-Token`** header. Putting it in
+> `X-ABHA-Token` fails in a way that mentions neither header.
+
+### `POST /api/v1/abha/verification/mobile/otp`
+
+Sends an OTP, from ABDM's own sender, to the number.
+
+```json
+{
+  "mobile": "9876543210"
+}
+```
+
+**Response** — ABDM's, passed through. Carries a `txnId`; both later calls quote it back.
+
+---
+
+### `POST /api/v1/abha/verification/mobile/verify`
+
+Answers the OTP, and lists the ABHAs registered against the number.
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "otp": "123456"
+}
+```
+
+**Response** — ABDM's, passed through: the ABHAs on that number, and a `token`. **Read the warning
+above about what that `token` is.**
+
+---
+
+### `POST /api/v1/abha/verification/mobile/select-abha`
+
+Names which ABHA the citizen meant, and completes the verification. ABDM calls this "Verify User".
+
+**Request**
+
+```
+X-ABDM-Session-Token:     eyJhbGciOiJSUzI1NiIs...
+X-ABDM-Transaction-Token: eyJhbGciOiJSUzI1NiIs...   ← the token from /mobile/verify
+```
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "abhaNumber": "91-1234-1234-1234"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | The same transaction, all three calls. |
+| `abhaNumber` | yes | One of the ABHAs `/mobile/verify` listed. **Plaintext** — it is a choice among accounts ABDM already named, not a secret. |
+
+**Required even when the number has exactly one ABHA against it.** ABDM has no shortcut for that case,
+and the citizen's token does not exist until an account is named.
+
+**Response** — ABDM's, passed through. **This** is where the citizen's real ABHA token comes from, plus
+a `refreshToken`.
+
+---
+
+## Verification by Aadhaar Number
+
+Two calls. Unlike a mobile number, an Aadhaar identifies **exactly one ABHA**, so there is nothing to
+choose between: no third call, and **no transaction token anywhere in this flow**.
+
+### `POST /api/v1/abha/verification/aadhaar/otp`
+
+Sends a UIDAI OTP to the mobile UIDAI holds against this Aadhaar.
+
+```json
+{
+  "aadhaarNumber": "999999999999"
+}
+```
+
+> Note **which phone rings**: the Aadhaar-linked one. Not a number the citizen gave their ABHA, and not
+> one you hold. If they no longer have it, this flow cannot complete — use an ABHA-number method instead.
+
+**Response** — ABDM's, passed through. Carries a `txnId`.
+
+---
+
+### `POST /api/v1/abha/verification/aadhaar/verify`
+
+Answers the OTP and completes the verification.
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "otp": "123456"
+}
+```
+
+**Response** — ABDM's, passed through. The `token` here **is** the citizen's ABHA token. (In the *mobile*
+flow, the same field at the same step is not — see the warning above.)
+
+---
+
+### This flow and `abha-number/aadhaar-otp` are one field apart
+
+Worth seeing, because it explains the shape of this whole section:
+
+```
+POST /profile/login/request/otp
+  aadhaar     → {"scope":["abha-login","aadhaar-verify"], "loginHint":"aadhaar",     "loginId":"…", "otpSystem":"aadhaar"}
+  abha-number → {"scope":["abha-login","aadhaar-verify"], "loginHint":"abha-number", "loginId":"…", "otpSystem":"aadhaar"}
+```
+
+Same scope. Same OTP system. Same endpoint. **`loginHint` alone** decides whether the encrypted `loginId`
+is read as an Aadhaar or an ABHA number — and therefore which citizen gets verified. Both flows send the
+OTP to the same phone, so a mix-up does not fail loudly; it verifies the wrong person or nobody.
+
+This is why the login hint and the OTP system are never treated as a pair anywhere in Rizora.
+
+---
+
+### The three tokens
+
+Rizora now carries three distinct bearer tokens, and they are not interchangeable:
+
+| Token | You send it as | We send ABDM | Says |
+| ----- | -------------- | ------------ | ---- |
+| Session | `X-ABDM-Session-Token` | `Authorization` | which **integrator** is calling |
+| ABHA | `X-ABHA-Token` | `X-token` | which **citizen** the call acts for |
+| Transaction | `X-ABDM-Transaction-Token` | `T-token` | which **login in progress** — only `/mobile/select-abha` |
+
+The last two are the pair to be careful with: ABDM returns both in a field called `token`.
+
+---
+
 ## ABHA enrolment via Driving Licence
 
 A separate flow from the Aadhaar one, and **it runs on a different ABDM gateway.**
@@ -745,23 +1297,141 @@ happens when they click it, not through this API.
 
 ---
 
-## `GET /api/v1/abha/enrollment/aadhaar/profile`
+## Find ABHA
 
-Reads the citizen's ABHA profile.
+**Verification starts from an ABHA you can already name. This starts from a mobile number and asks
+ABDM what exists.** The citizen may have several ABHAs on that number, so you search, pick one, and only
+then does the citizen prove it is theirs.
 
-**Needs both tokens.** It returns their health details, so ABDM wants to know *whose* profile, not
-just who is asking.
+Three calls: `/search` → `/challenge` → `/verify`.
 
-**Request** — no body, no parameters
+### `POST /api/v1/abha/find/search`
+
+Finds the ABHAs registered against a mobile number.
+
+```json
+{
+  "mobile": "9876543210"
+}
+```
+
+**Response** — ABDM's, passed through. **A list**, not one account. Each entry carries its own `txnId`;
+keep the one from the entry you mean to use.
+
+---
+
+### `POST /api/v1/abha/find/challenge`
+
+Opens the challenge on the ABHA you chose — **by its position in the search results**.
+
+```json
+{
+  "txnId": "<from /search>",
+  "index": "0",
+  "authMethod": "MOBILE_OTP"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | From the search result you picked. |
+| `index` | yes | **A position, not an identifier** — where that ABHA sat in the list, counting from 0. |
+| `authMethod` | yes | `MOBILE_OTP`, `AADHAAR_OTP`, `FINGERPRINT`, `FACE` or `IRIS`. |
+
+> **`index` is genuinely a position.** ABDM sends it as the `loginId` under `loginHint: "index"` — the
+> only place in this API where the "identifier" is a list offset. We RSA-encrypt it, which is ceremony
+> rather than secrecy (there is nothing secret about `0`), but ABDM rejects it in plaintext.
+
+**Response** — ABDM's, passed through, with a **new `txnId`**. Use *that* one to verify, not the search's.
+
+| `authMethod` | OTP goes to | Proved with |
+| ------------ | ----------- | ----------- |
+| `MOBILE_OTP` | the mobile you searched | an `otp` |
+| `AADHAAR_OTP` | the Aadhaar-linked mobile | an `otp` |
+| `FINGERPRINT` / `FACE` / `IRIS` | *nothing is sent* | a `pid` from the device |
+
+---
+
+### `POST /api/v1/abha/find/verify`
+
+Answers the challenge and completes the find.
+
+```json
+{
+  "txnId": "<from /challenge>",
+  "authMethod": "MOBILE_OTP",
+  "otp": "123456"
+}
+```
+
+Or, for a biometric:
+
+```json
+{
+  "txnId": "<from /challenge>",
+  "authMethod": "FACE",
+  "pid": "<PidData>...</PidData>"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `txnId` | yes | From `/challenge` — **not** the search's. |
+| `authMethod` | yes | The same one you opened the challenge with. |
+| `otp` | for the OTP methods | The 6-digit code, plaintext. We encrypt it. |
+| `pid` | for the biometric methods | The device's PID block, **untouched**. We relay it verbatim and pick the right key for it (`fingerPrintAuthPid` / `faceAuthPid` / `irisAuthPid`). |
+
+Send the wrong one for the method and you get a 400 naming the field — not ABDM's rejection, which would
+describe a bad OTP you never sent.
+
+**Response** — ABDM's, passed through. The `token` is the **citizen's ABHA token**.
+
+---
+
+### ⚠️ The two halves of this flow use *different* scopes
+
+Everywhere else in Rizora, the call that requests a challenge and the call that answers it must send the
+**identical** scope — ABDM matches the two halves on it. **Find ABHA is the exception:**
+
+```
+/challenge → scope: ["abha-login", "search-abha", "mobile-verify"]
+/verify    → scope: ["abha-login",                "mobile-verify"]   ← search-abha is dropped
+```
+
+That is ABDM's design, not a slip — all six of their sample bodies do it, across every auth method.
+It matters to you only if you are reading their raw API; Rizora handles it. But if you ever hand-roll one
+of these calls, sending `search-abha` on the verify will fail as *a rejected OTP*, and you will spend a
+day looking at the wrong thing.
+
+---
+
+## Profile Management
+
+Reading and editing a citizen's ABHA profile — four calls on a record that already exists, in any order.
+
+> ### ⚠️ These endpoints moved
+>
+> `GET /api/v1/abha/enrollment/aadhaar/profile` → **`GET /api/v1/abha/profile`**
+> `GET /api/v1/abha/enrollment/aadhaar/abha-card` → **`GET /api/v1/abha/profile/abha-card`**
+>
+> They were never enrolment steps: they act on a profile that already exists, whether it was *enrolled*
+> or *verified* into being. The old paths now return **404**.
+
+**Every endpoint here needs both tokens** — yours, and the citizen's. That is what makes it profile
+management: the citizen must already have proved who they are, by enrolling or by verifying.
 
 ```
 X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...   ← yours
 X-ABHA-Token:         eyJhbGciOiJSUzI1NiIs...   ← the citizen's
 ```
 
-**Response** — 200
+---
 
-ABDM's response, passed through untouched.
+### `GET /api/v1/abha/profile`
+
+Reads the citizen's ABHA profile. No body, no parameters.
+
+**Response** — ABDM's, passed through.
 
 ```json
 {
@@ -776,24 +1446,58 @@ ABDM's response, passed through untouched.
 
 ---
 
-## `GET /api/v1/abha/enrollment/aadhaar/abha-card`
+### `PATCH /api/v1/abha/profile/photo`
+
+Changes the photo on the citizen's ABHA. **Note the verb: PATCH, not POST** — on the same path the GET
+above reads from. ABDM enforces it; a POST here gets a 405 from us.
+
+```json
+{
+  "profilePhoto": "/9j/4AAQSkZJRgABAQ..."
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `profilePhoto` | yes | The photo, **Base64** — *not* encrypted. See below. |
+
+> **The photo is not encrypted, and it cannot be.**
+>
+> ABDM's own sample names this field `{{encrypted profile photo}}`, which is misleading. RSA-OAEP with
+> their 4096-bit key carries at most **470 bytes** of plaintext; any real photo is orders of magnitude
+> larger, and their spec has no chunking scheme. Encrypting it is not merely wrong — it is impossible,
+> and the call would fail outright rather than misbehave.
+>
+> Send Base64, exactly as the driving-licence enrolment already sends its photos. We relay it untouched.
+
+Only the photo changes. Nothing else on the profile is touched.
+
+---
+
+### `GET /api/v1/abha/profile/qr-code`
+
+Downloads the citizen's ABHA QR code.
+
+**Answers with bytes, not the JSON envelope** — under whatever content type ABDM sent. We have
+deliberately *not* assumed it is an image: if ABDM answers with JSON here, that JSON reaches you
+verbatim.
+
+```
+Content-Type: image/png
+Content-Disposition: attachment; filename="abha-qr-code.png"
+
+<the bytes ABDM sent>
+```
+
+---
+
+### `GET /api/v1/abha/profile/abha-card`
 
 Downloads the citizen's ABHA card as an image.
 
-**Needs both tokens.**
-
-> **This is the one endpoint that does not answer in the JSON envelope.** On success it returns the
-> image bytes themselves, so you can save or serve the file directly. On failure it still returns the
-> usual `{success, error}` JSON. A client should branch on the response's content type.
-
-**Request** — no body, no parameters
-
-```
-X-ABDM-Session-Token: eyJhbGciOiJSUzI1NiIs...   ← yours
-X-ABHA-Token:         eyJhbGciOiJSUzI1NiIs...   ← the citizen's
-```
-
-**Response** — 200
+> **Along with the QR code, one of only two endpoints that does not answer in the JSON envelope.** On
+> success it returns the image bytes themselves, so you can save or serve the file directly. On failure
+> it still returns the usual `{success, error}` JSON — so branch on the response's content type.
 
 ```
 Content-Type: image/png

@@ -1,7 +1,6 @@
 package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.gateway;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.rizora.core.common.http.AbdmBinaryResponse;
 import com.rizora.core.common.http.AbdmClient;
 import com.rizora.core.common.http.AbdmHeaders;
 import com.rizora.core.common.http.AbdmTokens;
@@ -149,37 +148,6 @@ public class AbdmAadhaarEnrollmentGateway {
                 AbdmTokens.session(sessionToken),
                 Map.of(AbdmHeaders.ABDM_TRANSACTION_ID, txnId),
                 JsonNode.class
-        );
-    }
-
-    /**
-     * Reads the citizen's ABHA profile.
-     * <p>
-     * Needs both tokens, like the email link does: it returns someone's own health details, so ABDM
-     * wants the citizen's token saying whose, not just ours saying who is asking.
-     */
-    public JsonNode getProfile(String sessionToken, String abhaToken) {
-
-        return abdmClient.get(
-                AbdmHost.ABHA,
-                AbdmEndpoints.Abha.PROFILE_ACCOUNT,
-                AbdmTokens.sessionAndAbha(sessionToken, abhaToken),
-                JsonNode.class
-        );
-    }
-
-    /**
-     * Downloads the citizen's ABHA card.
-     * <p>
-     * The one ABDM call in this flow that does not answer in JSON — it returns the image itself, so
-     * the bytes are taken as bytes and never decoded to text.
-     */
-    public AbdmBinaryResponse downloadAbhaCard(String sessionToken, String abhaToken) {
-
-        return abdmClient.getBinary(
-                AbdmHost.ABHA,
-                AbdmEndpoints.Abha.PROFILE_ABHA_CARD,
-                AbdmTokens.sessionAndAbha(sessionToken, abhaToken)
         );
     }
 

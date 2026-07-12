@@ -40,6 +40,14 @@ public class AbdmClient {
         return exchange(HttpMethod.POST, host, path, body, tokens, Map.of(), responseType);
     }
 
+    /**
+     * ABDM edits a profile with PATCH, not POST — a distinction they enforce. The same path answers a
+     * GET with the whole profile and a PATCH with a change to part of it.
+     */
+    public <T> T patch(AbdmHost host, String path, Object body, AbdmTokens tokens, Class<T> responseType) {
+        return exchange(HttpMethod.PATCH, host, path, body, tokens, Map.of(), responseType);
+    }
+
     public <T> T get(AbdmHost host, String path, AbdmTokens tokens, Class<T> responseType) {
         return exchange(HttpMethod.GET, host, path, null, tokens, Map.of(), responseType);
     }
@@ -133,6 +141,11 @@ public class AbdmClient {
         // ABDM wants the citizen's token in its own header, and it too is a "Bearer <jwt>".
         if (tokens.hasAbhaToken()) {
             requestSpec = requestSpec.header(AbdmHeaders.ABDM_X_TOKEN, bearer(tokens.abhaToken()));
+        }
+
+        // And a third header for the third token — the login in progress, not the citizen.
+        if (tokens.hasTransactionToken()) {
+            requestSpec = requestSpec.header(AbdmHeaders.ABDM_T_TOKEN, bearer(tokens.transactionToken()));
         }
 
         for (Map.Entry<String, String> header : extraHeaders.entrySet()) {

@@ -1,4 +1,4 @@
-package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.controller;
+package com.rizora.core.modules.abdm.m1.profilemanagement.controller;
 
 import com.rizora.core.common.http.AbdmBinaryResponse;
 import com.rizora.core.common.http.AbdmClient;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("local")
 class AbhaCardDownloadTest {
 
-    private static final String URL = "/api/v1/abha/enrollment/aadhaar/abha-card";
+    private static final String URL = "/api/v1/abha/profile/abha-card";
 
     /** Byte 0x89 leads a real PNG, and is exactly what a charset decoder would mangle. */
     private static final byte[] PNG_BYTES = {

@@ -13,10 +13,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -117,6 +120,45 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure(ErrorResponse.of(
                         "VALIDATION_ERROR",
                         "The request body could not be read as JSON"
+                )));
+    }
+
+    /**
+     * A URL we do not serve.
+     * <p>
+     * Without this the catch-all below turns a typo'd path into a 500 — so a hospital that misspells an
+     * endpoint, or calls one that has moved, is told Rizora is broken rather than that the URL is wrong.
+     * That is the most expensive kind of wrong answer: it sends them to us instead of to their own code.
+     */
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ApiResponse<Void>> handleUnknownPath(Exception exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(ErrorResponse.of(
+                        "NOT_FOUND",
+                        "No such endpoint. Check the path and the HTTP method against docs/API.md"
+                )));
+    }
+
+    /**
+     * The right verb on a path we do serve — a POST where ABDM wants a PATCH, say. Worth telling apart
+     * from an unknown path: the endpoint exists, and the caller is one word away from reaching it.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleWrongMethod(
+            HttpRequestMethodNotSupportedException exception
+    ) {
+
+        String supported = exception.getSupportedHttpMethods() == null
+                ? "a different method"
+                : exception.getSupportedHttpMethods().toString();
+
+        return ResponseEntity
+                .status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(ApiResponse.failure(ErrorResponse.of(
+                        "METHOD_NOT_ALLOWED",
+                        exception.getMethod() + " is not supported here — this endpoint takes " + supported
                 )));
     }
 

@@ -1,11 +1,10 @@
-package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.gateway;
+package com.rizora.core.modules.abdm.m1.profilemanagement.gateway;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.rizora.core.common.http.AbdmClient;
 import com.rizora.core.common.http.AbdmTokens;
 import com.rizora.core.config.constants.AbdmEndpoints;
 import com.rizora.core.config.constants.AbdmHost;
-import com.rizora.core.modules.abdm.shared.encryption.AbdmEncryptionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -14,7 +13,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Reading a citizen's profile needs both tokens. Sending only ours would have ABDM ask "whose
@@ -30,16 +28,13 @@ class AbdmGetProfileGatewayTest {
     @Mock
     private AbdmClient abdmClient;
 
-    @Mock
-    private AbdmEncryptionService abdmEncryptionService;
-
     @InjectMocks
-    private AbdmAadhaarEnrollmentGateway abdmAadhaarEnrollmentGateway;
+    private AbdmProfileGateway abdmProfileGateway;
 
     @Test
     void shouldGetTheProfileWithBothTokensAndNoBody() {
 
-        abdmAadhaarEnrollmentGateway.getProfile(SESSION_TOKEN, ABHA_TOKEN);
+        abdmProfileGateway.getProfile(SESSION_TOKEN, ABHA_TOKEN);
 
         verify(abdmClient).get(
                 eq(AbdmHost.ABHA),
@@ -49,12 +44,6 @@ class AbdmGetProfileGatewayTest {
         );
     }
 
-    /** Nothing sensitive goes out, so there is no reason to reach for the encryption key. */
-    @Test
-    void shouldNotReachForTheEncryptionKey() {
-
-        abdmAadhaarEnrollmentGateway.getProfile(SESSION_TOKEN, ABHA_TOKEN);
-
-        verifyNoInteractions(abdmEncryptionService);
-    }
+    // "Encrypts nothing" is no longer worth asserting here: AbdmProfileGateway has no encryption
+    // service at all now, so there is nothing it could reach for. The compiler guarantees it.
 }

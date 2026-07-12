@@ -25,10 +25,24 @@ public final class AbdmHeaders {
     public static final String ABHA_TOKEN = "X-ABHA-Token";
 
     /**
+     * <strong>Inbound.</strong> The transaction token from a mobile login's OTP step — ABDM's
+     * {@code token} on that response, which is <em>not</em> the citizen's ABHA token however much it
+     * looks like one. It proves the OTP was answered; the call that carries it is what says which ABHA
+     * is being opened. Only the mobile flow's last step asks for it.
+     */
+    public static final String TRANSACTION_TOKEN = "X-ABDM-Transaction-Token";
+
+    /**
      * <strong>Outbound.</strong> What ABDM calls the citizen's token. Their name, not ours — we
      * only ever write it here.
      */
     public static final String ABDM_X_TOKEN = "X-token";
+
+    /**
+     * <strong>Outbound.</strong> What ABDM calls the transaction token. A third header for a third
+     * bearer token, and a "Bearer &lt;jwt&gt;" like the other two.
+     */
+    public static final String ABDM_T_TOKEN = "T-token";
 
     /**
      * <strong>Outbound.</strong> ABDM's transaction id — note the underscore and the capitals, which

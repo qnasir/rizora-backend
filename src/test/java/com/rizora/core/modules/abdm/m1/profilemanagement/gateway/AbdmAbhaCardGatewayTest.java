@@ -1,11 +1,10 @@
-package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.gateway;
+package com.rizora.core.modules.abdm.m1.profilemanagement.gateway;
 
 import com.rizora.core.common.http.AbdmBinaryResponse;
 import com.rizora.core.common.http.AbdmClient;
 import com.rizora.core.common.http.AbdmTokens;
 import com.rizora.core.config.constants.AbdmEndpoints;
 import com.rizora.core.config.constants.AbdmHost;
-import com.rizora.core.modules.abdm.shared.encryption.AbdmEncryptionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -40,11 +38,8 @@ class AbdmAbhaCardGatewayTest {
     @Mock
     private AbdmClient abdmClient;
 
-    @Mock
-    private AbdmEncryptionService abdmEncryptionService;
-
     @InjectMocks
-    private AbdmAadhaarEnrollmentGateway abdmAadhaarEnrollmentGateway;
+    private AbdmProfileGateway abdmProfileGateway;
 
     @Test
     void shouldReturnTheCardsBytesExactlyAsAbdmSentThem() {
@@ -52,7 +47,7 @@ class AbdmAbhaCardGatewayTest {
         when(abdmClient.getBinary(any(), any(), any()))
                 .thenReturn(new AbdmBinaryResponse(PNG_BYTES, MediaType.IMAGE_PNG));
 
-        AbdmBinaryResponse card = abdmAadhaarEnrollmentGateway
+        AbdmBinaryResponse card = abdmProfileGateway
                 .downloadAbhaCard(SESSION_TOKEN, ABHA_TOKEN);
 
         assertArrayEquals(PNG_BYTES, card.content());
@@ -66,14 +61,12 @@ class AbdmAbhaCardGatewayTest {
         when(abdmClient.getBinary(any(), any(), any()))
                 .thenReturn(new AbdmBinaryResponse(PNG_BYTES, MediaType.IMAGE_PNG));
 
-        abdmAadhaarEnrollmentGateway.downloadAbhaCard(SESSION_TOKEN, ABHA_TOKEN);
+        abdmProfileGateway.downloadAbhaCard(SESSION_TOKEN, ABHA_TOKEN);
 
         verify(abdmClient).getBinary(
                 eq(AbdmHost.ABHA),
                 eq(AbdmEndpoints.Abha.PROFILE_ABHA_CARD),
                 eq(AbdmTokens.sessionAndAbha(SESSION_TOKEN, ABHA_TOKEN))
         );
-
-        verifyNoInteractions(abdmEncryptionService);
     }
 }

@@ -2,7 +2,6 @@ package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.rizora.core.common.exception.InvalidRequestException;
-import com.rizora.core.common.http.AbdmBinaryResponse;
 import com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.dto.request.CreateAbhaRequest;
 import com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.dto.request.SendEmailVerificationLinkRequest;
 import com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.dto.request.SendMobileOtpRequest;
@@ -66,21 +65,6 @@ public class AadhaarEnrollmentService {
     public JsonNode createAbha(String sessionToken, CreateAbhaRequest request) {
 
         return abdmAadhaarEnrollmentGateway.createAbha(sessionToken, request);
-    }
-
-    /**
-     * Reads the citizen's ABHA profile. Needs their own token as well as ours — it returns their
-     * health details, not ours.
-     */
-    public JsonNode getProfile(String sessionToken, String abhaToken) {
-
-        return abdmAadhaarEnrollmentGateway.getProfile(sessionToken, abhaToken);
-    }
-
-    /** Downloads the citizen's ABHA card — an image, not JSON. */
-    public AbdmBinaryResponse downloadAbhaCard(String sessionToken, String abhaToken) {
-
-        return abdmAadhaarEnrollmentGateway.downloadAbhaCard(sessionToken, abhaToken);
     }
 
     /**

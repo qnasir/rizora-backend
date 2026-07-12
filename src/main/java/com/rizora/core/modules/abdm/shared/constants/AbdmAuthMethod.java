@@ -24,4 +24,11 @@ public final class AbdmAuthMethod {
 
     /** An iris scan from a device. */
     public static final String IRIS = "iris";
+
+    /**
+     * The password the citizen set on their ABHA. The odd one out: every other method here is a
+     * challenge ABDM issues and the citizen answers, so it opens a transaction. A password does not —
+     * the citizen already holds the secret, so there is no {@code txnId} in that flow at all.
+     */
+    public static final String PASSWORD = "password";
 }

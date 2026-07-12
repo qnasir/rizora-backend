@@ -1,7 +1,6 @@
 package com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.rizora.core.common.http.AbdmBinaryResponse;
 import com.rizora.core.common.http.AbhaToken;
 import com.rizora.core.common.http.SessionToken;
 import com.rizora.core.common.response.ApiResponse;
@@ -14,9 +13,6 @@ import com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.dto.request.Verify
 import com.rizora.core.modules.abdm.m1.abhaenrollment.aadhaar.service.AadhaarEnrollmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,9 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/abha/enrollment/aadhaar")
 @RequiredArgsConstructor
 public class AadhaarEnrollmentController {
-
-    /** What the browser or client will name the downloaded file. */
-    private static final String ABHA_CARD_FILE_NAME = "abha-card.png";
 
     private final AadhaarEnrollmentService aadhaarEnrollmentService;
 
@@ -108,45 +101,9 @@ public class AadhaarEnrollmentController {
         return ApiResponse.success(aadhaarEnrollmentService.suggestAbhaAddresses(sessionToken, txnId));
     }
 
-    /**
-     * Reads the citizen's ABHA profile.
-     * <p>
-     * Needs the citizen's own ABHA token as well as the session token — it returns their health
-     * details, so ABDM wants to know whose, not just who is asking.
-     */
-    @GetMapping("/profile")
-    public ApiResponse<JsonNode> getProfile(
-            @SessionToken String sessionToken,
-            @AbhaToken String abhaToken
-    ) {
-
-        return ApiResponse.success(aadhaarEnrollmentService.getProfile(sessionToken, abhaToken));
-    }
-
-    /**
-     * Downloads the citizen's ABHA card as an image.
-     * <p>
-     * The one endpoint that does not answer in the {@code {success, data, error}} envelope: on
-     * success it returns the image bytes themselves, with the content type ABDM gave them, so a
-     * caller can save or serve the file directly. Failures are still the usual JSON envelope, so a
-     * client should branch on the response's content type.
-     */
-    @GetMapping("/abha-card")
-    public ResponseEntity<byte[]> downloadAbhaCard(
-            @SessionToken String sessionToken,
-            @AbhaToken String abhaToken
-    ) {
-
-        AbdmBinaryResponse card = aadhaarEnrollmentService.downloadAbhaCard(sessionToken, abhaToken);
-
-        return ResponseEntity.ok()
-                .contentType(card.contentType())
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(ABHA_CARD_FILE_NAME).build().toString()
-                )
-                .body(card.content());
-    }
+    // Reading the profile and downloading the ABHA card used to live here. They are not enrolment steps
+    // — they act on a profile that already exists, whether it was enrolled or verified into being — so
+    // they moved to /api/v1/abha/profile. See modules.abdm.m1.profilemanagement.
 
     /**
      * Claims the ABHA address the citizen chose — normally one of the suggestions above.
