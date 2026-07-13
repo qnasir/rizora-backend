@@ -114,6 +114,16 @@
       "key": "findChallengeTxnId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "abhaAddress",
+      "value": "singh128@sbx",
+      "type": "string"
+    },
+    {
+      "key": "addressTxnId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -2437,6 +2447,786 @@
               ]
             },
             "description": "Answers the challenge and completes the find.\n\nSend `otp` for MOBILE_OTP/AADHAAR_OTP, or `pid` for FINGERPRINT/FACE/IRIS. Sending the wrong one for the method gets a 400 naming the field.\n\nFor a biometric instead:\n{ \"txnId\": \"{{findChallengeTxnId}}\", \"authMethod\": \"FACE\", \"pid\": \"<PidData>...</PidData>\" }\n\nRizora picks the right ABDM key for the PID (fingerPrintAuthPid / faceAuthPid / irisAuthPid).\n\n*** THE SCOPE HERE IS NOT THE SCOPE THE CHALLENGE USED. ***\nchallenge: [abha-login, search-abha, mobile-verify]\nverify:    [abha-login,             mobile-verify]   <- search-abha DROPPED\nThat is ABDM's design (all six of their samples do it), and it is unique to this flow. Rizora handles it - but hand-roll this call with search-abha on the verify and it fails as a REJECTED OTP.\n\nThe response's `token` is the CITIZEN'S ABHA token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "ABHA Address Verification",
+      "description": "Verifying a citizen by their ABHA ADDRESS (someone@sbx) - a DIFFERENT FAMILY of ABDM endpoints (/phr/web/login/...), not a variation on the ABHA-number flows (/profile/login/...).\n\nScope is abha-address-login, not abha-login. The request bodies are the same five fields, which is exactly what makes them confusable.\n\nALL FIVE auth methods ABDM offers.\n\nThe two OTP methods differ in ONE thing: which phone rings.\n  MOBILE_OTP  -> ABDM sends it, to the mobile on the ABHA ADDRESS.\n  AADHAAR_OTP -> UIDAI sends it, to the mobile on the AADHAAR behind it.\nThe three biometrics arrive as one constant each once their scopes are confirmed.\n\nWARNING: the BIOMETRIC methods run under a DIFFERENT flow scope from the OTP ones - [abha-login, ...] rather than [abha-address-login, ...] - on the SAME endpoint with the SAME loginHint. All three biometric bodies do it, so it is ABDM's rule, not a typo. Rizora handles it.",
+      "item": [
+        {
+          "name": "Search Auth Methods",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "search"
+              ]
+            },
+            "description": "Asks which ways this ABHA address can be proved. Call it first - what is available depends on what the citizen has linked to the address.\n\nTHE ADDRESS IS PLAINTEXT HERE and encrypted on the next call. Both are right: this asks HOW the address could be proved, which is not a secret. The next call BEGINS proving it, which is."
+          }
+        },
+        {
+          "name": "Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('addressTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\",\n    \"authMethod\": \"MOBILE_OTP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "otp"
+              ]
+            },
+            "description": "Sends the OTP. The address goes out ENCRYPTED on this call (the search sent it in plaintext).\n\nauthMethod: MOBILE_OTP or AADHAAR_OTP. They differ in WHICH PHONE RINGS:\n  MOBILE_OTP  -> scope [abha-address-login, mobile-verify],  otpSystem 'abdm'    (ABHA's mobile)\n  AADHAAR_OTP -> scope [abha-address-login, aadhaar-verify], otpSystem 'aadhaar' (Aadhaar's mobile)\nEverything else - endpoint, loginHint 'abha-address', the encrypted address - is identical.\n\nNOTE the scope is abha-address-login, NOT abha-login, and the path is the PHR family, not /profile/login. The bodies look identical to the ABHA-number flows; the scope and path are what tell them apart."
+          }
+        },
+        {
+          "name": "Send OTP (Aadhaar OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('addressTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\",\n    \"authMethod\": \"AADHAAR_OTP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "otp"
+              ]
+            },
+            "description": "Same call, the other OTP method. UIDAI sends this one, to the mobile linked to the AADHAAR behind the address - which the citizen may no longer have.\n\nOn the wire: scope [abha-address-login, aadhaar-verify], otpSystem 'aadhaar'."
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{addressTxnId}}\",\n    \"authMethod\": \"MOBILE_OTP\",\n    \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "verify"
+              ]
+            },
+            "description": "Answers the OTP.\n\nThe response's `token` IS the citizen's token - an ABHA address identifies exactly one citizen, so unlike the mobile-number flow there is nothing more to choose first."
+          }
+        },
+        {
+          "name": "Verify OTP (Aadhaar OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('abhaToken', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{addressTxnId}}\",\n    \"authMethod\": \"AADHAAR_OTP\",\n    \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "verify"
+              ]
+            },
+            "description": "Answers an AADHAAR_OTP challenge. The authMethod must match the one the OTP was sent with - ABDM pairs the two halves on the scope it implies."
+          }
+        },
+        {
+          "name": "Fingerprint - request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('addressTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\",\n    \"authMethod\": \"FINGERPRINT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "otp"
+              ]
+            },
+            "description": "Opens a fingerprint challenge. No OTP is sent to anyone.\n\n*** THE FLOW SCOPE IS DIFFERENT FROM THE OTP METHODS. ***\n  MOBILE_OTP / AADHAAR_OTP -> scope [abha-address-login, ...]\n  FINGERPRINT              -> scope [abha-login, aadhaar-bio-verify]   <- NOT abha-address-login\nSame endpoint, same loginHint 'abha-address', different flow scope. That is ABDM's own runnable body - it looks like copy-paste from the ABHA-number login (their fingerprint cURL even says aadhaar-face-verify and points at /profile/login/verify), but we send what they specified.\n\nRizora handles this; you never see it. A wrong flow scope would fail at VERIFY, reported as a rejected fingerprint."
+          }
+        },
+        {
+          "name": "Fingerprint - verify",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Biometric verifies nest it under `tokens`; the OTP flows return it at the root.",
+                  "const d = body.data || {};",
+                  "const token = (d.tokens && d.tokens.token) || d.token;",
+                  "if (token) {",
+                  "    pm.collectionVariables.set('abhaToken', token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{addressTxnId}}\",\n    \"authMethod\": \"FINGERPRINT\",\n    \"pid\": \"{{fingerPrintAuthPid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "verify"
+              ]
+            },
+            "description": "Answers the fingerprint challenge. Send the PID block EXACTLY as your device produced it - Rizora relays it untouched and picks ABDM's key for it (fingerPrintAuthPid).\n\nSend `pid` for biometrics, `otp` for the OTP methods. The wrong one gets a 400 naming the field.\n\nNOTE: for the biometric methods ABDM nests the citizen's token inside a `tokens` object, where the OTP flows return it at the root. We pass their response through untouched."
+          }
+        },
+        {
+          "name": "Face - request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('addressTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\",\n    \"authMethod\": \"FACE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "otp"
+              ]
+            },
+            "description": "Opens a face challenge. No OTP is sent to anyone.\n\nLike the fingerprint, this runs under the abha-login flow scope, NOT abha-address-login:\n  scope [abha-login, aadhaar-face-verify], loginHint 'abha-address', otpSystem 'aadhaar'\n\nTwo biometric samples agreeing is what makes that the rule rather than a typo in ABDM's fingerprint entry."
+          }
+        },
+        {
+          "name": "Face - verify",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Biometric verifies nest it under `tokens`; the OTP flows return it at the root.",
+                  "const d = body.data || {};",
+                  "const token = (d.tokens && d.tokens.token) || d.token;",
+                  "if (token) {",
+                  "    pm.collectionVariables.set('abhaToken', token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{addressTxnId}}\",\n    \"authMethod\": \"FACE\",\n    \"pid\": \"{{faceAuthPid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "verify"
+              ]
+            },
+            "description": "Answers the face challenge. Send the PID block EXACTLY as your device produced it - Rizora relays it untouched and picks ABDM's key for it (faceAuthPid).\n\nThe fingerprint's key is fingerPrintAuthPid. Neither implies the other; you send `pid` and we choose.\n\nNOTE: the biometric verifies nest the citizen's token inside a `tokens` object, where the OTP flows return it at the root. We pass ABDM's response through untouched."
+          }
+        },
+        {
+          "name": "Iris - request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "if (body.data && body.data.txnId) {",
+                  "    pm.collectionVariables.set('addressTxnId', body.data.txnId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"abhaAddress\": \"{{abhaAddress}}\",\n    \"authMethod\": \"IRIS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "otp"
+              ]
+            },
+            "description": "Opens an iris challenge. No OTP is sent to anyone.\n\nLike the other two biometrics, this runs under the abha-login flow scope, NOT abha-address-login:\n  scope [abha-login, aadhaar-iris-verify], loginHint 'abha-address', otpSystem 'aadhaar'\n\nAll three biometrics agreeing is what makes that ABDM's rule rather than a typo."
+          }
+        },
+        {
+          "name": "Iris - verify",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});",
+                  "",
+                  "// Biometric verifies nest it under `tokens`; the OTP flows return it at the root.",
+                  "const d = body.data || {};",
+                  "const token = (d.tokens && d.tokens.token) || d.token;",
+                  "if (token) {",
+                  "    pm.collectionVariables.set('abhaToken', token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"txnId\": \"{{addressTxnId}}\",\n    \"authMethod\": \"IRIS\",\n    \"pid\": \"{{irisAuthPid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "verify"
+              ]
+            },
+            "description": "Answers the iris challenge. Send the PID block EXACTLY as your device produced it - Rizora relays it untouched and picks ABDM's key for it (irisAuthPid).\n\nWATCH THE KEY: it is 'irisAuthPid' HERE, but the ABHA ENROLMENT iris endpoint takes the same capture as \"Pid\" - capital P. Same bytes, unrelated names. You send `pid`; Rizora chooses.\n\nNOTE: the biometric verifies nest the citizen's token inside a `tokens` object, where the OTP flows return it at the root. We pass ABDM's response through untouched."
+          }
+        },
+        {
+          "name": "ABHA Address Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('call succeeded', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "profile"
+              ]
+            },
+            "description": "Reads the health record behind the address. Needs BOTH tokens.\n\nNOT the same as GET /api/v1/abha/profile - that is the ABHA ACCOUNT; this is the PHR behind the address. Different endpoint, different content."
+          }
+        },
+        {
+          "name": "ABHA Card (PHR card)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/card",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "card"
+              ]
+            },
+            "description": "Downloads the PHR card. Needs BOTH tokens. Answers with image bytes, not the JSON envelope.\n\nABDM calls this the 'phr-card' and it is NOT the ABHA card at /api/v1/abha/profile/abha-card.\n\nTO CONFIRM ON SANDBOX: ABDM's own sample sends this with NO session token, only the citizen's. Rizora sends both - an extra valid Authorization header is likelier to be ignored than a missing required one is to be forgiven. One-line fix if ABDM objects."
+          }
+        },
+        {
+          "name": "QR Code (PHR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-ABDM-Session-Token",
+                "value": "{{sessionToken}}"
+              },
+              {
+                "key": "X-ABHA-Token",
+                "value": "{{abhaToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/abha/verification/abha-address/qr-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "abha",
+                "verification",
+                "abha-address",
+                "qr-code"
+              ]
+            },
+            "description": "Downloads the PHR QR code. Needs BOTH tokens. Answers with bytes, not the JSON envelope.\n\nNOT the same as /api/v1/abha/profile/qr-code - that is the ABHA ACCOUNT's QR code; this is the PHR's. Different endpoint, different image."
           }
         }
       ]

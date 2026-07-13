@@ -23,6 +23,13 @@ public final class AbdmLoginHint {
     public static final String ABHA_NUMBER = "abha-number";
 
     /**
+     * The citizen's ABHA address — {@code someone@sbx}, the handle they log into their own health record
+     * with. Not the same as an ABHA <em>number</em>, and it lives on a different family of ABDM
+     * endpoints: {@code /phr/web/login/...} rather than {@code /profile/...}.
+     */
+    public static final String ABHA_ADDRESS = "abha-address";
+
+    /**
      * The odd one out, and worth pausing on: the {@code loginId} beside this hint is <strong>not an
      * identifier at all</strong>. It is a <em>position in a list</em> — which of the ABHAs a search just
      * returned the caller means.

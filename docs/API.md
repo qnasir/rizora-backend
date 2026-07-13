@@ -1405,6 +1405,172 @@ day looking at the wrong thing.
 
 ---
 
+## ABHA Address Verification
+
+**A different family of ABDM endpoints, not a variation on the ones above.** Everything so far talks to
+`/profile/login/...`. This talks to `/phr/web/login/...` — ABDM's personal-health-record surface.
+
+An ABHA **number** identifies the account (14 digits). An ABHA **address** is the handle the citizen
+actually types to reach their own record: `someone@sbx`.
+
+> The request bodies here are the same five fields as the ABHA-number flows, which is exactly what makes
+> them confusable. But the **scope is `abha-address-login`**, not `abha-login`, and the **paths do not
+> overlap at any point**. An OTP sent under the wrong scope to the wrong path is rejected in a way that
+> names neither.
+
+Five calls: ask how the address can be proved → send the OTP → answer it → read the record or get the card.
+
+### `POST /api/v1/abha/verification/abha-address/search`
+
+Asks which ways this ABHA address can be proved. Worth calling first — what is available depends on what
+the citizen has linked to the address.
+
+```json
+{
+  "abhaAddress": "singh128@sbx"
+}
+```
+
+> **The address is plaintext here and encrypted on the next call.** Both are right: this asks *how* the
+> address could be proved, which is not a secret. The next call *begins* proving it, which is.
+
+---
+
+### `POST /api/v1/abha/verification/abha-address/otp`
+
+Sends the OTP.
+
+```json
+{
+  "abhaAddress": "singh128@sbx",
+  "authMethod": "MOBILE_OTP"
+}
+```
+
+| Field | Required | Notes |
+| ----- | -------- | ----- |
+| `abhaAddress` | yes | Plaintext — **we encrypt it**. |
+| `authMethod` | yes | One of `MOBILE_OTP`, `AADHAAR_OTP`, `FINGERPRINT`, `FACE`, `IRIS`. All five ABDM offers. |
+
+**The two OTP methods differ in one thing: which phone rings.**
+
+| `authMethod` | Who sends the OTP | Which mobile it reaches |
+| ------------ | ----------------- | ----------------------- |
+| `MOBILE_OTP` | ABDM | The mobile registered against the **ABHA address**. |
+| `AADHAAR_OTP` | UIDAI | The mobile linked to the **Aadhaar** behind it — which the citizen may no longer have. |
+
+On the wire that is `scope: [abha-address-login, mobile-verify]` + `otpSystem: abdm`, against
+`scope: [abha-address-login, aadhaar-verify]` + `otpSystem: aadhaar`. Everything else — the endpoint,
+the `loginHint`, the encrypted address — is identical.
+
+### ⚠️ The biometric methods run under a *different* flow scope
+
+This is ABDM's, not ours, and it is the single strangest thing in the API:
+
+```
+MOBILE_OTP   → scope ["abha-address-login", "mobile-verify"]
+AADHAAR_OTP  → scope ["abha-address-login", "aadhaar-verify"]
+FINGERPRINT  → scope ["abha-login",         "aadhaar-bio-verify"]    ← not abha-address-login
+FACE         → scope ["abha-login",         "aadhaar-face-verify"]   ← nor this one
+IRIS         → scope ["abha-login",         "aadhaar-iris-verify"]   ← nor this one
+```
+
+Same endpoint. Same `loginHint: "abha-address"` throughout. Different *flow* scope.
+
+On first sight it looks like a copy-paste from the ABHA-number login, and ABDM's fingerprint sample
+carries marks of exactly that (its own cURL says `aadhaar-face-verify` on a fingerprint call, and points
+at `/profile/login/verify` rather than the PHR path). **But all three biometrics do the same thing,
+independently and cleanly — that makes it the rule, not a slip.** So Rizora sends what ABDM specified,
+per method.
+
+You never see this; Rizora handles it. It matters only if you hand-roll the call — and a wrong flow scope
+does not fail at send. It fails at verify, reported as a rejected capture.
+
+### The three PID keys on this endpoint
+
+You send `pid`; we choose the key ABDM wants. None of the three implies another:
+
+| `authMethod` | ABDM's auth block | ABDM's PID field |
+| ------------ | ----------------- | ---------------- |
+| `FINGERPRINT` | `bio` | `fingerPrintAuthPid` |
+| `FACE` | `face` | `faceAuthPid` |
+| `IRIS` | `iris` | `irisAuthPid` |
+
+Note the iris: **`irisAuthPid` here, but `"Pid"` (capital P) on the ABHA *enrolment*.** Same capture,
+same device, two unrelated names — see the PID table earlier in this document.
+
+**Response** — ABDM's, passed through. Carries a `txnId`.
+
+---
+
+### `POST /api/v1/abha/verification/abha-address/verify`
+
+Answers the OTP.
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "authMethod": "MOBILE_OTP",
+  "otp": "123456"
+}
+```
+
+Send an `otp` for the OTP methods, or a `pid` for the biometric ones — `authMethod` decides which, and
+sending the wrong one gets a 400 naming the field rather than ABDM's rejection.
+
+```json
+{
+  "txnId": "6f1a...-...",
+  "authMethod": "FINGERPRINT",
+  "pid": "<PidData>...</PidData>"
+}
+```
+
+**Response** — ABDM's, passed through. It carries the **citizen's token**, which is what the calls below
+want in `X-ABHA-Token`. An ABHA address identifies exactly one citizen, so unlike the mobile-number flow
+there is nothing more to choose first.
+
+> **ABDM nests that token differently depending on the method** — `token` at the root for the OTP flows,
+> and inside a `tokens` object for the biometric one. We pass their response through untouched, so read
+> whichever your method returns.
+
+---
+
+### `GET /api/v1/abha/verification/abha-address/profile`
+
+Reads the health record behind the address. **Needs both tokens.**
+
+> Not the same as `GET /api/v1/abha/profile`. That one is the ABHA *account*; this is the *PHR* behind
+> the address. Different endpoint, different content.
+
+---
+
+### `GET /api/v1/abha/verification/abha-address/qr-code`
+
+Downloads the **PHR QR code**. **Needs both tokens.**
+
+> Not the same as `GET /api/v1/abha/profile/qr-code`. That is the ABHA *account's* QR code; this is the
+> PHR's. Different endpoint, different image.
+
+Answers with bytes rather than the JSON envelope, under the content type ABDM sent.
+
+---
+
+### `GET /api/v1/abha/verification/abha-address/card`
+
+Downloads the **PHR card**. **Needs both tokens.**
+
+> ABDM calls this the `phr-card`, and it is **not** the ABHA card at `/api/v1/abha/profile/abha-card`.
+> Different endpoint, different image.
+
+Answers with bytes rather than the JSON envelope, under the content type ABDM sent.
+
+> **One thing to confirm on sandbox:** ABDM's own sample sends this call with *no* session token — only
+> the citizen's. We send both, on the grounds that an extra valid `Authorization` header is far likelier
+> to be ignored than a missing required one is to be forgiven. If ABDM objects, it is a one-line fix.
+
+---
+
 ## Profile Management
 
 Reading and editing a citizen's ABHA profile — four calls on a record that already exists, in any order.

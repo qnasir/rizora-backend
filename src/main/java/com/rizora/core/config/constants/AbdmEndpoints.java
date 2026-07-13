@@ -103,5 +103,34 @@ public final class AbdmEndpoints {
 
         public static final String PROFILE_EMAIL_VERIFICATION_LINK =
                 V3 + "/profile/account/request/emailVerificationLink";
+
+        /**
+         * ABDM's PHR endpoints — logging a citizen in by their ABHA <em>address</em> rather than their
+         * ABHA number, and reading the record behind it.
+         * <p>
+         * A separate family, not a variation on the ones above. They live under {@code /phr/web/login},
+         * they take their own scope ({@code abha-address-login}) and their own login hint, and the paths
+         * do not overlap with the profile ones at any point. Grouped here so that stays visible.
+         */
+        private static final String PHR = V3 + "/phr/web/login";
+
+        /** Asks which ways a given ABHA address can be proved. Takes the address in <em>plaintext</em>. */
+        public static final String PHR_SEARCH_AUTH_METHODS = PHR + "/abha/search";
+
+        public static final String PHR_REQUEST_OTP = PHR + "/abha/request/otp";
+
+        public static final String PHR_VERIFY = PHR + "/abha/verify";
+
+        public static final String PHR_PROFILE = PHR + "/profile/abha-profile";
+
+        /** The PHR card. Answers with an image, like the ABHA card — and note it is "phr-card", not "abha-card". */
+        public static final String PHR_CARD = PHR + "/profile/abha/phr-card";
+
+        /**
+         * The PHR QR code. Answers with an image, and it is a different endpoint from
+         * {@link #PROFILE_QR_CODE} — that one is the ABHA account's, this one is the PHR's, and their
+         * paths agree on nothing but the last two words.
+         */
+        public static final String PHR_QR_CODE = PHR + "/profile/abha/qr-code";
     }
 }

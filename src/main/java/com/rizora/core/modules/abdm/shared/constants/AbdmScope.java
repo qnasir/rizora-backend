@@ -56,6 +56,16 @@ public final class AbdmScope {
     public static final String AADHAAR_IRIS_VERIFY = "aadhaar-iris-verify";
 
     /**
+     * Logging in by ABHA <em>address</em> — the citizen's {@code someone@sbx} handle.
+     * <p>
+     * A different scope from {@link #ABHA_LOGIN}, and not interchangeable with it: this one belongs to
+     * ABDM's PHR endpoints ({@code /phr/web/login/...}), where an ABHA address rather than an ABHA
+     * number identifies the citizen. Sending {@code abha-login} there, or this on the profile endpoints,
+     * is rejected.
+     */
+    public static final String ABHA_ADDRESS_LOGIN = "abha-address-login";
+
+    /**
      * Looking an ABHA up from a mobile number, when the caller does not know the ABHA number.
      * <p>
      * <strong>Sent on the way in and dropped on the way out.</strong> The Find-ABHA flow carries this
