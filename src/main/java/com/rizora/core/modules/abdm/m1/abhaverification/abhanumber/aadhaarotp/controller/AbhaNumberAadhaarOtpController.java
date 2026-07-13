@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.rizora.core.common.http.SessionToken;
 import com.rizora.core.common.response.ApiResponse;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.dto.request.AbhaNumberRequest;
-import com.rizora.core.modules.abdm.m1.abhaverification.dto.request.VerifyOtpRequest;
+import com.rizora.core.modules.abdm.m1.dto.request.VerifyOtpRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.aadhaarotp.service.AbhaNumberAadhaarOtpService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

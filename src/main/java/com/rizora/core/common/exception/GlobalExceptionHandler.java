@@ -8,6 +8,7 @@ import com.rizora.core.common.response.ApiResponse;
 import com.rizora.core.common.response.ErrorResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -81,6 +82,31 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleInvalidRequest(InvalidRequestException exception) {
 
         return validationFailure(Map.of(exception.getField(), exception.getMessage()));
+    }
+
+    /**
+     * A constraint on a path variable or a query parameter — not on a body field, which is
+     * {@link MethodArgumentNotValidException}'s job. Spring raises a different exception for each, and
+     * without this one a malformed ABHA number in a URL would be a 500: the caller told we had broken,
+     * when what they had was a typo.
+     * <p>
+     * The violation's property path arrives as {@code method.parameter}, so it is trimmed to the last
+     * segment — a caller should be told {@code abhaNumber}, not {@code searchByAbhaNumber.abhaNumber}.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(
+            ConstraintViolationException exception
+    ) {
+
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        exception.getConstraintViolations().forEach(violation -> {
+            String path = violation.getPropertyPath().toString();
+            String field = path.substring(path.lastIndexOf('.') + 1);
+            fieldErrors.putIfAbsent(field, violation.getMessage());
+        });
+
+        return validationFailure(fieldErrors);
     }
 
     /** A required header was left off entirely — in practice, always one of the tokens. */

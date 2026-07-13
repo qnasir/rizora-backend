@@ -1,4 +1,4 @@
-package com.rizora.core.modules.abdm.m1.abhaverification;
+package com.rizora.core.modules.abdm.m1;
 
 /**
  * The one form of an ABHA number that goes to ABDM: 14 digits, no hyphens.

@@ -8,7 +8,7 @@ import com.rizora.core.config.constants.AbdmEndpoints;
 import com.rizora.core.config.constants.AbdmHost;
 import com.rizora.core.modules.abdm.m1.abhaverification.aadhaar.dto.request.AadhaarSendOtpRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.AbhaNumberLoginMethod;
-import com.rizora.core.modules.abdm.m1.abhaverification.dto.request.VerifyOtpRequest;
+import com.rizora.core.modules.abdm.m1.dto.request.VerifyOtpRequest;
 import com.rizora.core.modules.abdm.shared.dto.abdm.AbdmLoginVerifyRequest;
 import com.rizora.core.modules.abdm.shared.dto.abdm.AbdmSendOtpRequest;
 import com.rizora.core.modules.abdm.shared.encryption.AbdmEncryptionService;

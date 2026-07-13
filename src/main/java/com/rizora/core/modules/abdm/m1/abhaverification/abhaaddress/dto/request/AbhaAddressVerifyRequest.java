@@ -1,9 +1,9 @@
 package com.rizora.core.modules.abdm.m1.abhaverification.abhaaddress.dto.request;
 
+import com.rizora.core.common.validation.Otp;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhaaddress.AbhaAddressAuthMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -30,7 +30,7 @@ public class AbhaAddressVerifyRequest {
     private AbhaAddressAuthMethod authMethod;
 
     /** The 6-digit code, plaintext — for the OTP methods only. We encrypt it before it leaves us. */
-    @Pattern(regexp = "^\\d{6}$", message = "otp must be the 6-digit code sent to the citizen")
+    @Otp
     private String otp;
 
     /**

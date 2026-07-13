@@ -1,7 +1,7 @@
 package com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.dto.request;
 
+import com.rizora.core.common.validation.AbhaNumber;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,10 +24,6 @@ public class AbhaNumberRequest {
      * form ABDM wants before encrypting.
      */
     @NotBlank(message = "abhaNumber is required")
-    @Pattern(
-            regexp = "^\\d{2}-?\\d{4}-?\\d{4}-?\\d{4}$",
-            message = "abhaNumber must be a 14-digit ABHA number, with or without hyphens"
-                    + " (e.g. 91-1234-1234-1234 or 91123412341234)"
-    )
+    @AbhaNumber
     private String abhaNumber;
 }

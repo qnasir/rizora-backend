@@ -1,7 +1,7 @@
-package com.rizora.core.modules.abdm.m1.abhaverification.dto.request;
+package com.rizora.core.modules.abdm.m1.dto.request;
 
+import com.rizora.core.common.validation.Otp;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -21,6 +21,6 @@ public class VerifyOtpRequest {
 
     /** Plaintext. We encrypt it with ABDM's public key before it leaves us — never send ciphertext. */
     @NotBlank(message = "otp is required")
-    @Pattern(regexp = "^\\d{6}$", message = "otp must be the 6-digit code sent to the citizen's mobile")
+    @Otp
     private String otp;
 }

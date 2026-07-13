@@ -13,6 +13,14 @@ import java.util.UUID;
 
 /**
  * Stamps the headers ABDM demands on every request, so no gateway has to remember them.
+ * <p>
+ * <strong>Every request, every host.</strong> {@code X-CM-ID} names the Consent Manager environment
+ * ({@code sbx} in sandbox) and is what most of ABDM's samples send; the Facility host's sample does not,
+ * but an extra header there is far cheaper to be wrong about than a missing one on the gateway — and
+ * keeping this filter host-blind is what stops a new gateway from silently forgetting it.
+ * <p>
+ * Because it all happens here, {@link AbdmClient} has only tokens to think about. Do not add these three
+ * there as well: they would be sent twice.
  */
 @Component
 @RequiredArgsConstructor

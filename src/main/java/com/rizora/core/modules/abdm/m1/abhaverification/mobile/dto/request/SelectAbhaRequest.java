@@ -1,7 +1,7 @@
 package com.rizora.core.modules.abdm.m1.abhaverification.mobile.dto.request;
 
+import com.rizora.core.common.validation.AbhaNumber;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -27,10 +27,6 @@ public class SelectAbhaRequest {
      * about, not a secret being offered — there is nothing here to hide.
      */
     @NotBlank(message = "abhaNumber is required — choose one of the ABHAs the verify step returned")
-    @Pattern(
-            regexp = "^\\d{2}-?\\d{4}-?\\d{4}-?\\d{4}$",
-            message = "abhaNumber must be a 14-digit ABHA number, with or without hyphens"
-                    + " (e.g. 91-1234-1234-1234 or 91123412341234)"
-    )
+    @AbhaNumber
     private String abhaNumber;
 }

@@ -6,7 +6,7 @@ import com.rizora.core.common.http.AbdmClient;
 import com.rizora.core.common.http.AbdmTokens;
 import com.rizora.core.config.constants.AbdmEndpoints;
 import com.rizora.core.config.constants.AbdmHost;
-import com.rizora.core.modules.abdm.m1.abhaverification.dto.request.VerifyOtpRequest;
+import com.rizora.core.modules.abdm.m1.dto.request.VerifyOtpRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.mobile.dto.request.MobileSendOtpRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.mobile.dto.request.SelectAbhaRequest;
 import com.rizora.core.modules.abdm.shared.dto.abdm.AbdmLoginVerifyRequest;

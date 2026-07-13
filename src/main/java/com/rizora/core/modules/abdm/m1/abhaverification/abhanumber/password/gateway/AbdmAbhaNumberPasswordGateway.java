@@ -5,7 +5,7 @@ import com.rizora.core.common.http.AbdmClient;
 import com.rizora.core.common.http.AbdmTokens;
 import com.rizora.core.config.constants.AbdmEndpoints;
 import com.rizora.core.config.constants.AbdmHost;
-import com.rizora.core.modules.abdm.m1.abhaverification.AbhaNumberFormat;
+import com.rizora.core.modules.abdm.m1.AbhaNumberFormat;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.dto.request.AbhaNumberRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.password.dto.request.VerifyPasswordRequest;
 import com.rizora.core.modules.abdm.shared.constants.AbdmScope;

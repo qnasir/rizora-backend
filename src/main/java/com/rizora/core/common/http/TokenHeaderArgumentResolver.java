@@ -34,7 +34,8 @@ public class TokenHeaderArgumentResolver implements HandlerMethodArgumentResolve
 
         return parameter.hasParameterAnnotation(SessionToken.class)
                 || parameter.hasParameterAnnotation(AbhaToken.class)
-                || parameter.hasParameterAnnotation(TransactionToken.class);
+                || parameter.hasParameterAnnotation(TransactionToken.class)
+                || parameter.hasParameterAnnotation(RefreshToken.class);
     }
 
     @Override
@@ -65,6 +66,10 @@ public class TokenHeaderArgumentResolver implements HandlerMethodArgumentResolve
             return AbdmHeaders.ABHA_TOKEN;
         }
 
+        if (parameter.hasParameterAnnotation(RefreshToken.class)) {
+            return AbdmHeaders.REFRESH_TOKEN;
+        }
+
         return AbdmHeaders.TRANSACTION_TOKEN;
     }
 
@@ -74,6 +79,10 @@ public class TokenHeaderArgumentResolver implements HandlerMethodArgumentResolve
             case AbdmHeaders.SESSION_TOKEN -> "send the accessToken from POST /api/v1/session/token";
             case AbdmHeaders.ABHA_TOKEN ->
                     "send the citizen's token, returned when their ABHA was created or verified";
+            case AbdmHeaders.REFRESH_TOKEN ->
+                    "send the citizen's refreshToken — ABDM returns it beside their token when they log in,"
+                            + " under that name. It is not the token itself, and this endpoint does not"
+                            + " want the token: a refresh is what you reach for once the token has expired";
             default -> "send the token returned by POST /api/v1/abha/verification/mobile/verify."
                     + " That is the login-in-progress token, not the citizen's ABHA token — a mobile"
                     + " number can belong to several ABHAs, and this call is what says which one";

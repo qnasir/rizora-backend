@@ -1,9 +1,9 @@
 package com.rizora.core.modules.abdm.m1.findabha.dto.request;
 
+import com.rizora.core.common.validation.Otp;
 import com.rizora.core.modules.abdm.m1.findabha.FindAbhaAuthMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -31,7 +31,7 @@ public class FindAbhaVerifyRequest {
      * <p>
      * We encrypt it before it leaves us. Never send ciphertext.
      */
-    @Pattern(regexp = "^\\d{6}$", message = "otp must be the 6-digit code sent to the citizen's mobile")
+    @Otp
     private String otp;
 
     /**

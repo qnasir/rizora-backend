@@ -41,11 +41,38 @@ public class AbdmClient {
     }
 
     /**
+     * For the POSTs that carry a parameter in a header as well as a body — the benefit APIs, which name
+     * their scheme in {@code BENEFIT_NAME}. Keyed by ABDM's header names, which are theirs to spell.
+     */
+    public <T> T post(
+            AbdmHost host,
+            String path,
+            Object body,
+            AbdmTokens tokens,
+            Map<String, String> extraHeaders,
+            Class<T> responseType
+    ) {
+        return exchange(HttpMethod.POST, host, path, body, tokens, extraHeaders, responseType);
+    }
+
+    /**
      * ABDM edits a profile with PATCH, not POST — a distinction they enforce. The same path answers a
      * GET with the whole profile and a PATCH with a change to part of it.
      */
     public <T> T patch(AbdmHost host, String path, Object body, AbdmTokens tokens, Class<T> responseType) {
         return exchange(HttpMethod.PATCH, host, path, body, tokens, Map.of(), responseType);
+    }
+
+    /** A PATCH that also carries a parameter in a header — the child-ABHA update, which names a scheme. */
+    public <T> T patch(
+            AbdmHost host,
+            String path,
+            Object body,
+            AbdmTokens tokens,
+            Map<String, String> extraHeaders,
+            Class<T> responseType
+    ) {
+        return exchange(HttpMethod.PATCH, host, path, body, tokens, extraHeaders, responseType);
     }
 
     public <T> T get(AbdmHost host, String path, AbdmTokens tokens, Class<T> responseType) {
@@ -134,6 +161,9 @@ public class AbdmClient {
                 .uri(abdmProperties.baseUrl(host) + path)
                 .accept(accept);
 
+        // REQUEST-ID, TIMESTAMP and X-CM-ID are not here: AbdmHeaderFilter stamps them on every outbound
+        // request, so no gateway has to remember them and this method has only tokens to think about.
+
         if (tokens.hasSessionToken()) {
             requestSpec = requestSpec.header(HttpHeaders.AUTHORIZATION, bearer(tokens.sessionToken()));
         }
@@ -146,6 +176,11 @@ public class AbdmClient {
         // And a third header for the third token — the login in progress, not the citizen.
         if (tokens.hasTransactionToken()) {
             requestSpec = requestSpec.header(AbdmHeaders.ABDM_T_TOKEN, bearer(tokens.transactionToken()));
+        }
+
+        // A fourth, for the one API that renews a citizen's token from it.
+        if (tokens.hasRefreshToken()) {
+            requestSpec = requestSpec.header(AbdmHeaders.ABDM_R_TOKEN, bearer(tokens.refreshToken()));
         }
 
         for (Map.Entry<String, String> header : extraHeaders.entrySet()) {

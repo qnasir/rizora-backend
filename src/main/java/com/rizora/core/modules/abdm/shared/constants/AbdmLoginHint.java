@@ -39,4 +39,29 @@ public final class AbdmLoginHint {
      * pure ceremony — there is nothing secret about the number 0 — but ABDM requires it.
      */
     public static final String INDEX = "index";
+
+    /**
+     * The UID from an Aadhaar offline e-KYC XML — used by the benefit APIs to name a citizen who is
+     * being linked to a scheme.
+     * <p>
+     * Note the spelling. Every other hint in this class is kebab-case; this one is camelCase, and ABDM
+     * means it — {@code xmlUid}, not {@code xml-uid}. There is no rule to infer here, only a value to
+     * copy, which is exactly why it is written down once rather than typed at the call site.
+     */
+    public static final String XML_UID = "xmlUid";
+
+    /**
+     * The strangest hint ABDM has, and it is worth understanding before using it.
+     * <p>
+     * Every other constant in this class names something that <strong>identifies</strong> the citizen — an
+     * Aadhaar, a mobile, an ABHA number. Even {@link #INDEX}, the odd one, at least points at a citizen in
+     * a list. This one does not identify anybody. <strong>The {@code loginId} beside it is the citizen's
+     * new password</strong> — a secret being <em>set</em>, riding in the field reserved for saying who you
+     * are.
+     * <p>
+     * Used only when changing a password by OTP: the new password is sent with the request for the code,
+     * ABDM holds it against the transaction, and the OTP that follows is what commits it. So the citizen
+     * is identified by their {@code X-token} and by the OTP — never by this.
+     */
+    public static final String PASSWORD = "password";
 }

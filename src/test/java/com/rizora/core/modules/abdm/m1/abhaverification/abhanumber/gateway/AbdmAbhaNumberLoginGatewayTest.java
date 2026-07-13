@@ -11,7 +11,7 @@ import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.biometrics.fa
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.biometrics.fingerprint.dto.request.FingerprintLoginRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.biometrics.iris.dto.request.IrisLoginRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.dto.request.AbhaNumberRequest;
-import com.rizora.core.modules.abdm.m1.abhaverification.dto.request.VerifyOtpRequest;
+import com.rizora.core.modules.abdm.m1.dto.request.VerifyOtpRequest;
 import com.rizora.core.modules.abdm.shared.dto.abdm.AbdmLoginVerifyRequest;
 import com.rizora.core.modules.abdm.shared.dto.abdm.AbdmSendOtpRequest;
 import com.rizora.core.modules.abdm.shared.encryption.AbdmEncryptionService;

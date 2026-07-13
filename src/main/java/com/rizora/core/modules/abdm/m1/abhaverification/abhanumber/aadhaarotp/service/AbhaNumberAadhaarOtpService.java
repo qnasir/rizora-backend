@@ -3,7 +3,7 @@ package com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.aadhaarotp.s
 import com.fasterxml.jackson.databind.JsonNode;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.AbhaNumberLoginMethod;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.dto.request.AbhaNumberRequest;
-import com.rizora.core.modules.abdm.m1.abhaverification.dto.request.VerifyOtpRequest;
+import com.rizora.core.modules.abdm.m1.dto.request.VerifyOtpRequest;
 import com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.gateway.AbdmAbhaNumberLoginGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

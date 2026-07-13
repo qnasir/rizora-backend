@@ -1,7 +1,7 @@
 package com.rizora.core.modules.abdm.m1.abhaverification.abhanumber.password.dto.request;
 
+import com.rizora.core.common.validation.AbhaNumber;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,11 +22,7 @@ public class VerifyPasswordRequest {
      * account from it, so it cannot be encrypted. It is the password beside it that we encrypt.
      */
     @NotBlank(message = "abhaNumber is required")
-    @Pattern(
-            regexp = "^\\d{2}-?\\d{4}-?\\d{4}-?\\d{4}$",
-            message = "abhaNumber must be a 14-digit ABHA number, with or without hyphens"
-                    + " (e.g. 91-1234-1234-1234 or 91123412341234)"
-    )
+    @AbhaNumber
     private String abhaNumber;
 
     /** Plaintext. We encrypt it with ABDM's public key before it leaves us — never send ciphertext. */

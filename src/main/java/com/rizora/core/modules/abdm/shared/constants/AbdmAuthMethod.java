@@ -31,4 +31,24 @@ public final class AbdmAuthMethod {
      * the citizen already holds the secret, so there is no {@code txnId} in that flow at all.
      */
     public static final String PASSWORD = "password";
+
+    /**
+     * Demographic authentication: no OTP, no device, no secret. The citizen's name, gender, date of
+     * birth and address are sent alongside their Aadhaar number, and UIDAI answers whether they match.
+     * <p>
+     * <strong>Note the underscore.</strong> Every other value in this class is a single lowercase word;
+     * this is the only one ABDM spells with a separator, and Jackson will not produce it from a Java
+     * field name on its own — see the {@code demo_auth} block on the enrolment request.
+     */
+    public static final String DEMO_AUTH = "demo_auth";
+
+    /**
+     * Enrolling a child, on their parent's authority.
+     * <p>
+     * The odd one out in a class about proving identity: <strong>nothing here proves the child's</strong>.
+     * A newborn has no Aadhaar, no fingerprint and no mobile. What is authenticated is the
+     * <em>parent</em> — by the ABHA token on the call — and the child's ABHA is created under it. ABDM
+     * still puts it in {@code authMethods}, so it lives here, but reading it as a credential will mislead.
+     */
+    public static final String CHILD = "child";
 }

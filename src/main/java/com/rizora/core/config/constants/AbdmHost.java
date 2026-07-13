@@ -13,5 +13,15 @@ public enum AbdmHost {
     GATEWAY,
 
     /** ABHA APIs — enrollment, profile, certificate. e.g. https://abhasbx.abdm.gov.in */
-    ABHA
+    ABHA,
+
+    /**
+     * Facility APIs — registering a bridge's HIP/HIU services against a facility.
+     * e.g. https://facilitysbx.abdm.gov.in
+     * <p>
+     * A third host, with a version prefix of its own ({@code /v1}). ABDM's sample for it sends no
+     * {@code X-CM-ID}; we send one anyway, because {@code AbdmHeaderFilter} stamps it on everything and an
+     * ignored header there is cheaper to be wrong about than a missing one on the gateway.
+     */
+    FACILITY
 }
